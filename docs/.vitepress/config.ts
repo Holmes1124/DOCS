@@ -1,8 +1,7 @@
 import { defineConfig } from "vitepress";
 import { nav, sidebar } from "./sidebar";
 
-const repoName = process.env.GITHUB_REPOSITORY?.split("/")[1];
-const base = repoName ? `/${repoName}/` : "/";
+const base = process.env.DOCS_BASE ?? "/";
 
 export default defineConfig({
   title: "知识体系",
