@@ -51,7 +51,7 @@ writeFileSync(".release", `${version}\n`);
 
 try {
   run("git add .release", { stdio: "inherit" });
-  run(`git commit -m "release version: ${version}"`, { stdio: "inherit" });
+  run(`git commit -m "${version}"`, { stdio: "inherit" });
   run("git push origin main", { stdio: "inherit" });
 } catch {
   fail(

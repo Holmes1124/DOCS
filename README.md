@@ -18,9 +18,9 @@ npm run docs:preview
 
 ## 加一篇笔记
 
-1. 在 `docs/` 下对应分类目录新建 `.md` 文件。
-2. 在 `docs/.vitepress/config.ts` 的 `sidebar` 里加链接；顶栏需要入口时同步改 `nav`。
-3. 本地 `npm run docs:dev` 确认导航和正文正常，再提交。
+1. 在 `docs/` 下对应分类目录新建 `.md` 文件，第一行写 `# 标题`。
+2. 新分类建文件夹，并放 `index.md` 写分组名（例如 `# 前言`）。
+3. 本地 `npm run docs:dev` 确认导航；新建文件后若侧边栏没更新，重启一次开发服务。
 
 ## 发布到 GitHub Pages
 

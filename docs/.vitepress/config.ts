@@ -1,4 +1,5 @@
 import { defineConfig } from "vitepress";
+import { nav, sidebar } from "./sidebar";
 
 const repoName = process.env.GITHUB_REPOSITORY?.split("/")[1];
 const base = repoName ? `/${repoName}/` : "/";
@@ -11,16 +12,8 @@ export default defineConfig({
   lastUpdated: true,
   cleanUrls: true,
   themeConfig: {
-    nav: [{ text: "前言", link: "/intro/overview" }],
-    sidebar: [
-      {
-        text: "前言",
-        items: [
-          { text: "使用说明", link: "/intro/usage" },
-          { text: "知识体系总览", link: "/intro/overview" },
-        ],
-      },
-    ],
+    nav,
+    sidebar,
     search: {
       provider: "local",
       options: {
