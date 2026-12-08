@@ -1,6 +1,6 @@
 # 使用说明
 
-这是个人研发知识库。每篇笔记都是 Markdown，改完推到 `main`，GitHub Actions 会发布到 GitHub Pages。
+这是个人研发知识库。每篇笔记都是 Markdown。改完先把 `main` `git push` 上去，再执行 `npm run release`，才会发布到 GitHub Pages。
 
 ## 本地预览
 
@@ -20,4 +20,8 @@ npm run docs:dev
 
 ## 发布
 
-仓库 Settings → Pages → Source 选 **GitHub Actions**。之后每次推送 `main` 都会重新构建并发布。
+仓库 Settings → Pages → Source 选 **GitHub Actions**。推 `main` 不会自动发布，需要：
+
+```bash
+npm run release
+```

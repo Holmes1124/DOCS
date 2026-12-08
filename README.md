@@ -26,19 +26,14 @@ npm run docs:preview
 
 ## 发布到 GitHub Pages
 
-1. 在 GitHub 新建仓库（建议公开，Pages 对私有仓有套餐限制）。
-2. 仓库 **Settings → Pages → Source** 选 **GitHub Actions**。
-3. 把本仓库推到 `main`：
+推 `main` 不会自动发布。确认改动已经 `git push` 之后：
 
 ```bash
-git init
-git add .
-git commit -m "Initialize knowledge base"
-git branch -M main
-git remote add origin git@github.com:<user>/<repo>.git
-git push -u origin main
+npm run release
 ```
 
-推送后查看 **Actions** 是否成功。站点地址一般是 `https://<user>.github.io/<repo>/`。
+脚本会在当前 `main` 上打一个 `release-*` 标签并推上去，GitHub Actions 只在这种标签推送时发布。权限和日常 `git push` 相同，不用装 GitHub CLI，也不用再登录。
+
+仓库 **Settings → Pages → Source** 选 **GitHub Actions**。站点地址一般是 `https://<user>.github.io/<repo>/`。
 
 `docs/.vitepress/config.ts` 会在 GitHub Actions 里根据仓库名设置 `base`，项目页路径才能加载静态资源。如果以后改成用户主页仓库（`<user>.github.io`），把 `base` 改成 `/`。
