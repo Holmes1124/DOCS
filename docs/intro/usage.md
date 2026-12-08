@@ -18,8 +18,6 @@ npm run docs:dev
 3. 本地 `npm run docs:dev` 确认侧边栏和正文正常。
 4. 提交并推送到 `main`。
 
-笔记结构可以照 [一篇笔记怎么写](/templates/note) 来填。
-
 ## 发布
 
 仓库 Settings → Pages → Source 选 **GitHub Actions**。之后每次推送 `main` 都会重新构建并发布。

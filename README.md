@@ -20,7 +20,7 @@ npm run docs:preview
 
 ## 加一篇笔记
 
-1. 在 `docs/` 下对应分类目录新建 `.md` 文件，结构可参考 `docs/templates/note.md`。
+1. 在 `docs/` 下对应分类目录新建 `.md` 文件。
 2. 在 `docs/.vitepress/config.ts` 的 `sidebar` 里加链接；顶栏需要入口时同步改 `nav`。
 3. 本地 `npm run docs:dev` 确认导航和正文正常，再提交。
 
