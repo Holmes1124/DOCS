@@ -8,18 +8,48 @@ hero:
   actions:
     - theme: brand
       text: 开始阅读
-      link: /intro/overview
-    - theme: alt
-      text: 使用说明
-      link: /intro/usage
+      link: /前端/打包/webpack
 
 features:
-  - title: 前言
-    details: 使用说明与知识体系总览，先看站点怎么用、目录怎么长。
-  - title: 计算机基础
-    details: 网络、操作系统、数据结构与算法。
+  - title: 前端开发
+    details: WEB开发， RN开发。
   - title: 工程能力
     details: Git 与协作、测试、构建与发布。
-  - title: 架构与设计
-    details: 系统设计笔记，记录权衡与取舍。
+  - title: AI Agent
+    details: MCP使用， Agent Skills使用， Agent开发。
+  - title: 后端开发
+    details: Python教程， 数据库。
 ---
+
+<br>
+
+---
+
+# 使用说明
+
+这是个人研发知识库。每篇笔记都是 Markdown。改完先把 `main` `git push` 上去，再执行 `npm run release`，才会发布到 GitHub Pages。
+
+## 本地预览
+
+```bash
+npm install
+npm run dev
+```
+
+浏览器打开终端里给出的地址（默认 `http://localhost:5173`）。
+
+## 加一篇笔记
+
+1. 在 `docs/` 下对应分类目录新建 `.md` 文件，第一行写 `# 标题`，侧边栏会用这个标题。
+2. 新分类：在 `docs/` 下建文件夹（可以用中文，例如 `docs/前端/react/`），里面放一篇 `index.md`，第一行写分组名；没有 `index.md` 时分组名就是目录名。
+3. 需要固定顺序时，文件名或目录名加数字前缀，例如 `01-usage.md`（显示时会去掉前缀）。
+4. 本地 `npm run dev` 确认导航。新建文件后如果侧边栏没更新，重启一次开发服务。
+5. 提交并推送到 `main`。
+
+## 发布
+
+仓库 Settings → Pages → Source 选 **GitHub Actions**。普通推 `main` 不会自动发布，需要：
+
+```bash
+npm run release
+```

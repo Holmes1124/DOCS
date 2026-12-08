@@ -24,7 +24,7 @@ function readTitle(filePath: string, fallback: string) {
 
 /**
  * 把 docs 下的 Markdown 路径转成站点链接。
- * `intro/usage.md` → `/intro/usage`，`前端/react/react.md` → `/前端/react/react`。
+ * `前端/打包/webpack.md` → `/前端/打包/webpack`，`前端/react/react.md` → `/前端/react/react`。
  * 中文会做 NFC 归一化并 encodeURI，避免 macOS 与浏览器编码不一致导致 404。
  */
 function toLink(filePath: string) {
@@ -84,7 +84,12 @@ function scan(dir: string): DefaultTheme.SidebarItem[] {
 
       const folderName = stripOrderPrefix(entry.name.normalize("NFC"));
       const text = hasIndex ? readTitle(indexPath, folderName) : folderName;
-      const group: DefaultTheme.SidebarItem = { text, items: children };
+      // 有子项的分组默认收起；当前页所在分组由主题自动展开。
+      const group: DefaultTheme.SidebarItem = {
+        text,
+        items: children,
+        collapsed: children.length > 0,
+      };
       if (hasIndex) {
         group.link = toLink(indexPath);
       }
