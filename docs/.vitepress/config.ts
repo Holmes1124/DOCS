@@ -20,6 +20,10 @@ export default defineConfig({
           { text: "知识体系总览", link: "/intro/overview" },
         ],
       },
+      {
+        text: "模板",
+        items: [{ text: "一篇笔记怎么写", link: "/templates/note" }],
+      },
     ],
     search: {
       provider: "local",
