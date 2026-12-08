@@ -6,25 +6,26 @@
 
 ```bash
 npm install
-npm run docs:dev
+npm run dev
 ```
 
 构建产物：
 
 ```bash
-npm run docs:build
-npm run docs:preview
+npm run build
+npm run preview
 ```
 
 ## 加一篇笔记
 
 1. 在 `docs/` 下对应分类目录新建 `.md` 文件，第一行写 `# 标题`。
 2. 新分类建文件夹，并放 `index.md` 写分组名（例如 `# 前言`）。
-3. 本地 `npm run docs:dev` 确认导航；新建文件后若侧边栏没更新，重启一次开发服务。
+3. 本地 `npm run dev` 确认导航；新建文件后若侧边栏没更新，重启一次开发服务。目录可以用中文，路径和分组名就是目录名。
 
 ## 发布到 GitHub Pages
 
 普通推 `main` 不会自动发布。确认改动已经 `git push` 之后：
+页面链接： https://holmes1124.github.io/DOCS/
 
 ```bash
 npm run release
