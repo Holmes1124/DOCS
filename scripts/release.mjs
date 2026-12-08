@@ -1,10 +1,10 @@
-import { execSync } from 'node:child_process'
+import { writeFileSync } from 'node:fs'
+import { execSync as run } from 'node:child_process'
 
-function git(args, options = {}) {
-  return execSync(`git ${args}`, {
+function git(args) {
+  return run(`git ${args}`, {
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'pipe'],
-    ...options,
   }).trim()
 }
 
@@ -44,15 +44,14 @@ if (ahead !== '0') {
   fail(`还有 ${ahead} 个提交没推到远程。先 git push，再 npm run release。`)
 }
 
-const now = new Date()
-const pad = (n) => String(n).padStart(2, '0')
-const tag = `release-${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`
+writeFileSync('.release', `${new Date().toISOString()}\n`)
 
 try {
-  execSync(`git tag ${tag}`, { stdio: 'inherit' })
-  execSync(`git push origin ${tag}`, { stdio: 'inherit' })
+  run('git add .release', { stdio: 'inherit' })
+  run('git commit -m "release: publish GitHub Pages"', { stdio: 'inherit' })
+  run('git push origin main', { stdio: 'inherit' })
 } catch {
-  fail(`推送标签 ${tag} 失败。确认 origin 能 git push（和日常推代码同一套权限即可）。`)
+  fail('推送 main 失败。确认 origin 能 git push（和日常推代码同一套权限即可）。')
 }
 
-console.log(`已推送标签 ${tag}，GitHub Actions 会据此发布。进度看仓库 Actions 页。`)
+console.log('已推送到 main，GitHub Actions 会发布站点。进度看仓库 Actions 页。')

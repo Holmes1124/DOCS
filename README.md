@@ -26,13 +26,13 @@ npm run docs:preview
 
 ## 发布到 GitHub Pages
 
-推 `main` 不会自动发布。确认改动已经 `git push` 之后：
+普通推 `main` 不会自动发布。确认改动已经 `git push` 之后：
 
 ```bash
 npm run release
 ```
 
-脚本会在当前 `main` 上打一个 `release-*` 标签并推上去，GitHub Actions 只在这种标签推送时发布。权限和日常 `git push` 相同，不用装 GitHub CLI，也不用再登录。
+脚本会更新 `.release` 并推到 `main`。GitHub Actions 只在这个文件变化时发布，权限和日常 `git push` 相同。
 
 仓库 **Settings → Pages → Source** 选 **GitHub Actions**。站点地址一般是 `https://<user>.github.io/<repo>/`。
 

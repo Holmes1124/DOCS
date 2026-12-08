@@ -20,7 +20,7 @@ npm run docs:dev
 
 ## 发布
 
-仓库 Settings → Pages → Source 选 **GitHub Actions**。推 `main` 不会自动发布，需要：
+仓库 Settings → Pages → Source 选 **GitHub Actions**。普通推 `main` 不会自动发布，需要：
 
 ```bash
 npm run release
