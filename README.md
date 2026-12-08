@@ -9,8 +9,6 @@ npm install
 npm run docs:dev
 ```
 
-浏览器打开终端给出的地址（默认 `http://localhost:5173`）。
-
 构建产物：
 
 ```bash
