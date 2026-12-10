@@ -8,7 +8,7 @@ hero:
   actions:
     - theme: brand
       text: 开始阅读
-      link: /前端/打包/webpack
+      link: /web/web基础/HTML
 
 features:
   - title: 前端开发

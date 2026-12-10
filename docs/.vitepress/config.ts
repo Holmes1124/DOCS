@@ -10,6 +10,15 @@ const base = process.env.DOCS_BASE ?? "/";
 
 export default withMermaid(
   defineConfig({
+    head: [
+      [
+        "link",
+        {
+          rel: "icon",
+          href: `${base.replace(/\/?$/, "/")}favicon.ico`,
+        },
+      ],
+    ],
     title: "知识体系",
     description: "个人研发知识库",
     lang: "zh-CN",
