@@ -1,14 +1,10 @@
 # React 原理
 
-# ｜setState
-
-## 同步还是异步
+## setState 同步还是异步?
 
 `setState` 和 `useState` 的 setter 都不会回头改当前这次渲染里的那个 state 变量。紧接着能读到新值还是旧值，取决于这次更新是当场提交，还是先放进队列、稍后再统一渲染。
 
-### React 18 之前
-
-16、17 是 Fiber
+- React 18 之前
 
 ```mermaid
 flowchart TD
@@ -64,7 +60,7 @@ function onClick() {
 }
 ```
 
-## 是否合并
+## setState 是否合并?
 
 类组件的 `setState` 会浅合并，`useState` 直接覆盖。 回调函数模式没法合并
 
@@ -84,11 +80,11 @@ setState((prev) => ({ ...prev, count: prev.count + 1 }));
 setState((prev) => ({ ...prev, count: prev.count + 1 })); // { count: 2, name: "a" }
 ```
 
-# ｜React Fiber架构
+## React Fiber架构
 
 Fiber 是 React 16 起的协调器。协调时每个元素变成一个 Fiber，挂到已有节点上复用，不会像元素那样每次新建，协调要走完整棵组件树，给每个节点标上插入、更新或删除，节点表示这一格要做的工作，上面记着组件实例或真实 DOM、state，以及这次的副作用。
 
-## ClickCounter
+> 示例： ClickCounter
 
 ```jsx
 class ClickCounter extends React.Component {
@@ -127,7 +123,7 @@ render() {
 }
 ```
 
-## React元素
+### React元素
 
 ```js
 {
@@ -156,18 +152,18 @@ render() {
 > - **元素** `props.children`：标签里面写的子元素。`<A><B /></A>` 里，`A` 的 `children` 是元素 `B`，不是 `A` 的 `render` 返回的那棵元素。
 > - **Fiber** `child`：`type` 为组件的 Fiber，`child` 指向 `render` 返回的那棵 Fiber 子树的根。`ClickCounter` 如果 `return <div><button /></div>`，`child` 就是 `div` 的 Fiber，不是里面的 `button`。
 
-## Fiber节点结构
+### Fiber节点结构
 
-### 关于memoizedState ｜ updateQueue
+#### 关于memoizedState ｜ updateQueue
 
-**类组件**
+1. **类组件**
 
 - memoizedState
   `this.state`。下面 `ClickCounter` 上的 `{ count: 0 }`。
 - updateQueue
   是排队的 `setState`。点按钮后更新挂到这里，再渲染时算完写进 `memoizedState`，队列空了就是 `null`。
 
-**函数组件**
+2. **函数组件**
 
 - memoizedState  
   是这条组件上 hooks 链表的头。每个 hook 一格，`next`串起来，顺序就是调用hookÏ的顺序。
@@ -189,7 +185,7 @@ render() {
 - updateQueue  
   装的是 `useEffect` / `useLayoutEffect` 的回调。不是 `useState` 的队列，Ï`useState` 的更新在那个 hook 自己的 `queue` 上。
 
-### effectTag
+#### effectTag
 
 - 0 `NoEffect`：没有副作用，commit 跳过
 - 1 `PerformedWork`：这个节点自己跑过 render，不改 DOM
@@ -202,6 +198,8 @@ render() {
 - 512 `Passive`：有 `useEffect`，绘制之后跑清理和回调
 
 ```js
+// fiber节点
+
 {
   tag: 1, // 工作类型， beginWork 靠它决定：跑函数、跑 render、建 DOM，还是只往下传 children。
   // 0 `FunctionComponent` | 1 `ClassComponent` | 5 `HostComponent` | 6`HostText`  ;
@@ -247,50 +245,26 @@ hostRootFiber.stateNode = fiberRoot; // 指回
 hostRootFiber.child; // ClickCounter 的 Fiber
 ```
 
-## 树存成链表
-
-```
-a1
-├── b1
-└── b2
-    ├── c1
-    │   ├── d1
-    │   └── d2
-    └── c2
-```
+### 树存成链表
 
 ```mermaid
 flowchart TD
-  a1["a1"] -->|child| b1["b1<br/>return: a1"]
-  b1 -->|sibling| b2["b2<br/>return: a1"]
-  b2 -->|child| c1["c1<br/>return: b2"]
-  c1 -->|child| d1["d1<br/>return: c1"]
-  d1 -->|sibling| d2["d2<br/>return: c1"]
-  c1 -->|sibling| c2["c2<br/>return: b2"]
+  a1["a1"] --> b1["b1"] & b2["b2"]
+  b2 --> c1["c1"] & c2["c2"]
+  c1 --> d1["d1"] & d2["d2"]
 ```
 
-## 遍历
+**遍历流程：**
 
-render 阶段从 `HostRoot` 进入 `workLoop`。
-循环体是 `performUnitOfWork`：先 `beginWork`。它按节点类型做这次渲染的事（类组件跑 render、比对子节点、复用或新建子 Fiber），然后返回 `child`。有 `child` 就把它当成下一个工作单元，继续往下。没有 `child`，这条分支到底了，进入 `completeUnitOfWork`：`completeWork` 收尾当前节点，再看 `sibling`；有就转去同层，没有就顺着 `return` 回到父节点，把父节点也 `completeWork`，再看父节点的 `sibling`。父节点这一步只收尾，不会再 `beginWork` 一次。走到根且没有 `sibling`，`nextUnitOfWork` 变成 `null`，循环结束。
+render 阶段从 `HostRoot` 进入 `workLoop`。每个 Fiber 走一次 `performUnitOfWork`：先 `beginWork`，按节点类型做这次渲染，返回 `child`。有 `child` 就往下；没有就 `completeWork`。有 `sibling` 转去同层，没有就顺着 `return` 只收尾父节点，不再 `beginWork`。走到根，`nextUnitOfWork` 变成 `null`，循环结束。
 
 ```mermaid
 flowchart TD
-  loop{"还有下一个工作单元?"}
-  loop -->|没有| commit["退出 workLoop，进入 commit"]
-  loop -->|有| begin["beginWork 当前节点"]
-  begin --> hasChild{"返回了 child?"}
-  hasChild -->|有| toChild["下一个工作单元 = child"]
-  toChild --> loop
-  hasChild -->|没有| complete["completeWork 当前节点"]
-  complete --> hasSib{"有 sibling?"}
-  hasSib -->|有| toSib["下一个工作单元 = sibling<br/>下一轮再 beginWork"]
-  toSib --> loop
-  hasSib -->|没有| hasRet{"有 return?"}
-  hasRet -->|有| toParent["当前节点换成 return 的父节点"]
-  toParent --> complete
-  hasRet -->|没有| toNull["下一个工作单元 = null"]
-  toNull --> loop
+  begin["beginWork"] -->|有 child| begin
+  begin -->|没有| complete["completeWork"]
+  complete -->|有 sibling| begin
+  complete -->|父节点只收尾| complete
+  complete -->|到根| commit["进入 commit"]
 ```
 
 `beginWork` 的顺序是 a1、b1、b2、c1、d1、d2、c2。
@@ -431,7 +405,7 @@ function completeWork(workInProgress) {
 }
 ```
 
-## 协调 (发生在render阶段)
+### 协调 (发生在render阶段)
 
 比对`current` 上的 Fiber和`render` 的返回值是 `createElement` 造出的新元素, 造出 `workInProgress`, 并打上不同的`effectTag`
 
@@ -441,7 +415,7 @@ function completeWork(workInProgress) {
 - 这个元素在 `current` 里对不上：新建 Fiber，标成 Placement
 - `current` 上的 Fiber 这次没有对应元素：标成 Deletion
 
-## render 阶段
+### render 阶段
 
 - 首次渲染
 
@@ -484,7 +458,7 @@ workLoop(HostRoot); // current 已在。没有这次更新的父节点不重跑 
 
 函数返回值同样协调进 `workInProgress.child`。
 
-## commit 阶段
+### commit 阶段
 
 `workLoop` 结束后，从 `firstEffect` 顺着 `nextEffect` 走。就是 `pushEffect` 串出来的那条链，只含 `effectTag > 1` 的节点，不再比 `type` / `key`。同一条链走三遍，这一段同步做完。标了 Deletion 的旧节点 `complete` 走不到，要在 `reconcile` 里就 `pushEffect`。
 
@@ -531,7 +505,7 @@ function commitRoot(root, finishedWork) {
 
 `useLayoutEffect` 里能读到新布局。里面的 `setState` 会在绘制前再走一轮 `workLoop`。它的清理在第二遍改 DOM 时执行。
 
-# ｜react hook
+## react hook
 
 函数组件的 hooks 在该 Fiber 的 `memoizedState(存的表头)` 上，是一条链表。`next` 按调用顺序串起来。`beginWork` 执行函数前把指针拨回链表头，第几次调用就拿第几格。
 
@@ -608,7 +582,7 @@ setN(1); // 只让第 1 格 queue = [1]。函数里的 n 还是 0
 // 下次渲染：第 1 格变成 1；第 2 格依赖变了，重新计算 value；第 3 格没有更新
 ```
 
-# ｜react 合成事件
+## react 合成事件
 
 `onClick` 写在 JSX 里，协调之后留在宿主 Fiber 的 `memoizedProps.onClick`。监听不挂在这个 fiber.stateNode 上, 而是挂载在root根节点上，统一收集，统一派发
 
@@ -719,13 +693,13 @@ root.addEventListener("click", dispatchCapture, true); // 捕获
 root.addEventListener("click", dispatchBubble); // 冒泡
 ```
 
-## stopPropagation 和 preventDefault
+### stopPropagation 和 preventDefault
 
 按钮自己身上更早的原生监听，在 `onClick` 里停来不及，要写在 `onClickCapture` 里。同一节点上其余原生监听还是会跑，连它们一起停用 `e.nativeEvent.stopImmediatePropagation()`。
 
-# ｜ReactDOM.createRoot 为什么自动走批量
+## ReactDOM.createRoot 为什么自动走批量
 
-### React 17
+- React 17
 
 只有套在 `batchedUpdates` 里才推迟。标记关掉时从 `HostRoot` 走一次 `workLoop`。
 
@@ -755,7 +729,7 @@ function setState(next) {
 }
 ```
 
-### React 18
+- React 18
 
 `ReactDOM.render` 仍走上面。`createRoot` 的 `setState` 一律只登记，`batchedUpdates` 收尾不再渲染。
 
@@ -803,12 +777,12 @@ function flushSync(fn) {
 }
 ```
 
-# ｜React Concurrent 并发渲染
+## React Concurrent 并发渲染
 
 - 时间切片：停的是同一次渲染。一个 Fiber 是一个工作单元，剩余时间不够就把 `nextUnitOfWork` 留着，下一轮空闲从同一个节点继续。这次更新还是那一次，让出的空隙给浏览器处理点击和绘制。
 - 并发渲染：更高优先级的更新进来时，做到一半的 `workInProgress` 可以丢掉，屏幕上的 `current` 先不动，转去做新的那次。Commit 仍然一次做完，不会被更高优先级的更新插入打断，这次的 DOM 改完才绘制。
 
-# ｜HOC
+## HOC
 
 ```tsx
 import hoistNonReactStatics from "hoist-non-react-statics";

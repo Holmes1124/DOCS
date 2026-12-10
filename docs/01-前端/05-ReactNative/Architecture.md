@@ -7,7 +7,7 @@
 | 事件循环          | JavaScript 线程按固定顺序处理任务，紧急的用户操作可以打断正在进行的渲染 |
 | 去掉 Bridge       | 启动时不再初始化那座异步桥；旧库如果还在，走互操作层                    |
 
-## ｜js环境
+## js环境
 
 手机上的 JavaScript 由 Hermes 执行。它做两件事：构建时把 JavaScript 编译成字节码，运行时在手机上执行这份字节码。
 
@@ -32,7 +32,7 @@ index.js
 - 什么是 JIT （Just-In-Time）
   JIT（Just-In-Time）即使编译，是程序跑起来之后才做的编译。引擎先解释执行；某段代码反复跑，就在【运行过程中把它编译成机器码】，之后这段直接跑机器码。
 
-## ｜关于新架构
+## 关于新架构
 
 ### 1.快速的 JavaScript/原生接口
 
@@ -71,7 +71,7 @@ Mount       更新原生视图（宿主视图树）
 
 `useLayoutEffect` 跑在绘制之前。这时 `ref` 已经指向挂好的原生视图，`measureInWindow` 能同步读到窗口坐标。这里的 `setState` 会在绘制前再走一遍渲染、提交、挂载；（绘制推迟到这次更新做完），屏幕上只出现最后那棵树。
 
-## ｜Fabric 新渲染系统
+## Fabric 新渲染系统
 
 Fabric 是新的渲染器，其核心原则是将更多渲染逻辑统一到 C++ 中，改善与宿主平台的互操作性，并为 React Native 解锁新能力
 
@@ -172,7 +172,7 @@ workLoop(hostRoot); // 得到 workInProgress。宿主组件在 completeWork 里�
 | 默认事件或者连续事件（低优先级事件）中断：滑动中的滑块 | 打断正在进行的 Render，把状态合并进去，Render 继续在 Js 线程上跑 |
 | C++ 状态更新（渲染器状态更新）：滚动、文本输入         | 从 UI 线程直接改 Shadow 节点，跳过 React 的 Render               |
 
-## ｜原生部分
+## 原生部分
 
 业务里要新增的原生能力分两种。没有界面的，做成 Turbo 原生模块。有界面、要出现在组件树里的，做成 Fabric 原生组件。两边都从一份 Spec 出发，由 Codegen 在编译 App 时生成胶水代码。
 
@@ -531,7 +531,7 @@ export default codegenNativeComponent<NativeProps>(
 
 `RnDemo` 里还没有这种组件，上面只是 Spec 的形状。真正落地时，Android 实现生成出来的 ViewManager 规格，iOS 实现生成出来的组件协议，并在 `codegenConfig` 里改成 `components`。编译时 Codegen 会再生一份 C++ 和平台侧的样板，和 Turbo 模块是同一套流程。
 
-## ｜ RN里合成事件
+## RN里合成事件
 
 `onTouchStart`、`onScroll` 写在 JSX 里，协调之后留在宿主 Fiber 的 `memoizedProps` 上。换成新函数不用重新绑到宿主视图，下次事件读的就是这份。
 

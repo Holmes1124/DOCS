@@ -127,7 +127,7 @@ query {
 
 React Native 里 RESTful 直接用 `fetch` 或 axios 打不同路径。GraphQL 把查询字符串发到同一个地址，常用 Apollo Client 或 urql 来发请求、按类型做缓存。
 
-# ｜AsyncStorage
+## AsyncStorage
 
 》〉不推荐存令牌，密钥
 

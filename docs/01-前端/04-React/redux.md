@@ -1,6 +1,6 @@
 # Redux原理
 
-# ｜什么是Flux
+## 什么是Flux
 
 Flux 是一种"单向数据流"架构：数据只能沿 View触发Action → Dispatcher → Store → View 一个方向流动，不允许 View 直接改数据
 
@@ -9,11 +9,10 @@ Flux 是一种"单向数据流"架构：数据只能沿 View触发Action → Dis
 - View 视图
 - Action 动作，描述状态变化的普通对象
 
-redux是Flux架构的一种实现
+redux是Flux架构的一种实现。
+Flux可以有多个store(每个只负责一部分数据)，Redux只有一个store
 
-# ｜Flux可以有多个store(每个只负责一部分数据)，Redux只有一个store
-
-# ｜redux实现
+## redux实现
 
 ```ts
 /* counterReducer文件： counter 自己的 state 和 reducer 写在一起*/
@@ -105,7 +104,7 @@ const reducers = combineReducers({
 const store = creatSote(reducers)
 ```
 
-# ｜redux中间件实现，提供分类处理action的机制
+## redux中间件实现，提供分类处理action的机制
 
 洋葱模型
 action -> 中间件1 -> 中间件2 -> reducer -> 新状态 -> 中间件2 -> 中间价1
@@ -217,7 +216,7 @@ const store = createStore(reducer, initState, rewriteCreateStoreFunc);
 
 ```
 
-# ｜redux-thunk
+## redux-thunk
 
 ```ts
 const thunk = ({ getState, dispatch }) => (next) => (action) => {
@@ -237,14 +236,14 @@ const  fetchUData = async (dispatch, getState) =>{
 dispatch(fetchUData)
 ```
 
-# ｜redux-sage实现原理
+## redux-sage实现原理
 
 使用generator函数处理副作用, 通过一个个saga任务来处理异步函数
 Sage是Generator函数，用于组织执行异步操作
 Effect是saga中的基本单位，描述副作用的纯对象
 Saga Middleware 监听action，执行对应的Saga generator函数, 调用put call等操作 , 调用方法或者更改store state等
 
-# ｜常用Effect创建器
+## 常用Effect创建器
 
 take put call fork, select
 
@@ -262,7 +261,7 @@ function* fetchUser(action) {
 }
 ```
 
-# ｜React状态管理核心精髓
+## React状态管理核心精髓
 
 (Context API , Redux, Mobox, Zustand, dva)
 
@@ -270,7 +269,7 @@ function* fetchUser(action) {
 - 状态只读
 - 纯函数更新
 
-# ｜React contextType ｜ Consumer ｜ useContext
+## React context
 
 类组件订阅react context，通过this.context访问
 
@@ -297,13 +296,13 @@ class MyClass extends React.Component {
 
 ```
 
-# ｜为什么不推荐优先使用Context API
+## 为什么不推荐优先使用Context API
 
 1. 重渲染，使用了context的组件都会更新渲染，即使只用了部分数据
 2. 更新会绕过shuldComponentUpdate, React.memo
    拆分Context
 
-# ｜redux和vuex区别
+## redux和vuex区别
 
 相同：
 
@@ -332,7 +331,7 @@ const store = new Vuex.Store({
 });
 ```
 
-# ｜react-redux
+## react-redux
 
 ```ts
 import React from "react";

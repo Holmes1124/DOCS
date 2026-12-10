@@ -17,7 +17,7 @@
 
 按资源像素除以倍率显示比例要等图回来才知道时，用 `Image.getSize` 拿原始宽高，再设 `aspectRatio`。进页面之前想先下好，用 `Image.prefetch(uri)`。
 
-### resizeMode
+## resizeMode
 
 决定图怎么填进样式给出的框。写在 prop 上或写进 `style` 都可以。默认 `cover`。
 
@@ -105,7 +105,7 @@ const styles = StyleSheet.create({
 
 磁盘缓存、优先级、失败重试要自己控时，再用 `react-native-fast-image` 或 Expo 的 `expo-image`。核心 `Image` 不管请求队列，只负责把已经拿到的图画出来。
 
-# 图片加载性能优化
+## 图片加载性能优化
 
 1. 按格子尺寸要图，不要下原图。内存按解码像素算，一张 4000×3000 大约 48MB。`resizeMode` 只影响怎么画进框里，像素数不变。格子 120dp、3 倍屏，向 CDN 要大约 360 像素的那一档。换成 WebP 只省流量，像素还是原图那么多，内存不会降。
 2. Android 在解码前缩小。样式里写上具体宽高，再设 `resizeMethod="resize"`。只写百分比时，开始解码往往还不知道目标尺寸，仍然按原图解。图本来就接近格子时用 `scale`，默认是 `auto`。iOS 没有这个 prop，要小的解码结果就换一张更小的图。
@@ -124,7 +124,7 @@ const styles = StyleSheet.create({
 />
 ```
 
-# react-native-fast-image
+## react-native-fast-image
 
 核心 `Image` 的替换件。iOS 用 SDWebImage，Android 用 Glide。核心 `Image` 在 Android 上走 Fresco，两边缓存不互通，同一张图各下一遍。
 

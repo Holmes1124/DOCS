@@ -13,13 +13,13 @@ App 自己去服务器拉包，不是服务器推送。默认在冷启动时检�
 
 ## 和 EAS Update 的对应
 
-| EAS Update | CodePush |
-| --- | --- |
-| `channel`（`production`） | deployment（`Staging` / `Production`） |
-| `runtimeVersion` | 安装包版本号，iOS 的 `MARKETING_VERSION`，Android 的 `versionName` |
-| `updates.url` | 服务器地址，例如 `https://api.revopush.org` |
-| `eas update --channel production` | `revopush release-react <app> ios -d Production` |
-| `expo-updates` | `@revopush/react-native-code-push` |
+| EAS Update                        | CodePush                                                           |
+| --------------------------------- | ------------------------------------------------------------------ |
+| `channel`（`production`）         | deployment（`Staging` / `Production`）                             |
+| `runtimeVersion`                  | 安装包版本号，iOS 的 `MARKETING_VERSION`，Android 的 `versionName` |
+| `updates.url`                     | 服务器地址，例如 `https://api.revopush.org`                        |
+| `eas update --channel production` | `revopush release-react <app> ios -d Production`                   |
+| `expo-updates`                    | `@revopush/react-native-code-push`                                 |
 
 `channel` 和 deployment key 都是打包时写进安装包的。换钥匙或换服务器地址，要重新打包。旧包仍然听旧钥匙。
 
@@ -31,11 +31,11 @@ iOS 和 Android 各建一个应用。bundle 和钥匙都不通用。
 
 `RnDemo` 是 React Native `0.88.1`，新架构。微软的 `react-native-code-push` 接不上。用 Revopush 托管服务，客户端是 `@revopush/react-native-code-push@2.6`。`codePush(App)` 的写法和以前一样，服务器地址换成 `https://api.revopush.org`。
 
-| React Native | 客户端 |
-| --- | --- |
-| 0.76 之前，且是旧架构 | 微软的 `react-native-code-push`，服务器改成 Revopush 或自建 |
-| 0.76 – 0.82 | `@revopush/react-native-code-push@2.5` |
-| 0.83 及以上（`RnDemo` 在这里） | `@revopush/react-native-code-push@2.6` |
+| React Native                   | 客户端                                                      |
+| ------------------------------ | ----------------------------------------------------------- |
+| 0.76 之前，且是旧架构          | 微软的 `react-native-code-push`，服务器改成 Revopush 或自建 |
+| 0.76 – 0.82                    | `@revopush/react-native-code-push@2.5`                      |
+| 0.83 及以上（`RnDemo` 在这里） | `@revopush/react-native-code-push@2.6`                      |
 
 下面这条教程按 `DEMOS/rnDemo` 写。Expo 项目继续用 `eas update`，见 `expo.md`。
 
@@ -45,11 +45,9 @@ iOS 和 Android 各建一个应用。bundle 和钥匙都不通用。
 - 改权限、图标、包名、签名
 - 改 deployment key 或服务器地址
 
-# 用 RnDemo 跑一遍
+## 流程
 
-准备：能编过 iOS 模拟器或 Android 模拟器。全程在 `DEMOS/rnDemo`。版本号现在是 iOS `MARKETING_VERSION = 1.0`、Android `versionName "1.0"`，先不要改。
-
-## 1. 账号和两个应用
+### 1. 账号和两个应用
 
 到 [revopush.org](https://revopush.org) 注册。命令行：
 
@@ -69,7 +67,7 @@ revopush deployment ls RnDemo-android -k
 
 记下两把 **Staging** 的 Key。iOS 和 Android 各一把。
 
-## 2. 装客户端
+### 2. 装客户端
 
 ```bash
 cd DEMOS/rnDemo
@@ -81,7 +79,7 @@ cd ios && bundle exec pod install && cd ..
 
 `RnDemo` 的 iOS 工程用 Swift Package Manager 链原生库。CodePush 只带 podspec，没有 `Package.swift`，`yarn ios` 会停在 `it ships no Swift Package Manager support`。在项目根目录执行 `npx react-native spm scaffold`，它会在 `node_modules/@revopush/react-native-code-push/Package.swift` 写出一份清单。这份清单还缺压缩、JWT 和 `DiffUpdates.xcframework`，需要补进同一个文件，否则编过 SPM 检查后会在编译或链接阶段失败。`npm install` 会清掉 `node_modules` 里的这份修改。
 
-## 3. 让 Release 包从 CodePush 读 JS
+### 3. 让 Release 包从 CodePush 读 JS
 
 Debug 继续连 Metro。Release 才问 CodePush 要最新的包。
 
@@ -135,7 +133,7 @@ override val reactHost: ReactHost by lazy {
 
 `android/app/src/main/res/values/strings.xml` 只留 `app_name`。`CodePushServerUrl` 和 `CodePushDeploymentKey` 由 `.env.staging` / `.env.production` 在编译时写入。
 
-## 4. 启动时检查更新
+### 4. 启动时检查更新
 
 `App.tsx` 最下面现在是 `export default App`。改成包一层。`ON_NEXT_RESUME` 表示包下好之后，下次切回前台再生效。
 
@@ -152,7 +150,7 @@ export default codePush({
 
 `pod install`、`SceneDelegate`、`MainApplication` 和两把钥匙都是原生改动。`codePush(App)` 也要打进这一次 Release。之后只改 `src/` 里的 JavaScript，就不用再打包。
 
-## 5. 装 Release，确认基线
+### 5. 装 Release，确认基线
 
 先停掉 Metro（跑着 `yarn start` 的那个终端 Ctrl+C）。Debug 包连的是电脑，看不到服务器上的包。
 
@@ -170,7 +168,7 @@ yarn android:staging
 
 装好后屏幕上是现在的 `src/Root.tsx`：`Current stored value is: ...`。这行字已经打进安装包。先不要改代码。完全划掉 App 再打开一次，界面应和刚才一样。这一步确认 Release 能自己跑，不依赖 Metro。
 
-## 6. 只改 JavaScript，发出去
+### 6. 只改 JavaScript，发出去
 
 改 `src/Root.tsx` 里那行文案，例如改成 `CodePush 已生效：`。保存。不要再执行 `run-ios` / `run-android`。
 
@@ -192,7 +190,7 @@ revopush release-react RnDemo-android android -d Staging --description "改一�
 revopush deployment history RnDemo-ios Staging
 ```
 
-## 7. 在手机上收包
+### 7. 在手机上收包
 
 Release 的 App 完全划掉，再点开。它会向 `api.revopush.org` 要 Staging 上针对 `1.0` 的包。`IMMEDIATE` 下完会自己重启，文案变成刚改的那句。
 
@@ -204,15 +202,15 @@ Release 的 App 完全划掉，再点开。它会向 `api.revopush.org` 要 Stag
 revopush rollback RnDemo-ios Staging
 ```
 
-# 对不上时先看这几条
+**对不上时先看这几条:**
 
-| 现象 | 原因 |
-| --- | --- |
-| 保存文件界面就变了 | 还在 Debug + Metro。那不是 CodePush |
-| 划掉重开仍是旧文案 | 装的是改文案之前重新编译的包，JS 被打进了二进制。Release 装好之后不要再 `run-ios` |
-| 历史里有发布，App 没反应 | 钥匙贴错应用，或贴成了 Production；二进制版本不是 `1.0` |
-| iOS 编译找不到 `CodePush` | `pod install` 没跑，或 `import CodePush` 没加 |
+| 现象                         | 原因                                                                                  |
+| ---------------------------- | ------------------------------------------------------------------------------------- |
+| 保存文件界面就变了           | 还在 Debug + Metro。那不是 CodePush                                                   |
+| 划掉重开仍是旧文案           | 装的是改文案之前重新编译的包，JS 被打进了二进制。Release 装好之后不要再 `run-ios`     |
+| 历史里有发布，App 没反应     | 钥匙贴错应用，或贴成了 Production；二进制版本不是 `1.0`                               |
+| iOS 编译找不到 `CodePush`    | `pod install` 没跑，或 `import CodePush` 没加                                         |
 | Android 仍从 `assets` 读旧包 | `jsBundleFilePath = CodePush.getJSBundleFile()` 没写上，或 `codepush.gradle` 没 apply |
-| 只有一边更新 | iOS、Android 要各发一次 `release-react` |
+| 只有一边更新                 | iOS、Android 要各发一次 `release-react`                                               |
 
 deployment key 会进安装包，解包能读到。它只标明「听哪一个 deployment」，真正发布还要登录 CLI。不要把它当成服务端密钥。

@@ -1,10 +1,10 @@
-# React API
+# React-Native API
 
-# AccessibilityInfo
+## AccessibilityInfo
 
 设备当前是否启用了读屏器
 
-# Alert
+## Alert
 
 启动一个提示对话框
 
@@ -23,7 +23,7 @@ Alert.alert("Alert Title", "My Alert Msg", [
 ]);
 ```
 
-# Animated
+## Animated
 
 useAnimatedValue ｜ Animated.timing ｜ Animated.Value ｜ Animated.ValueXY
 
@@ -41,7 +41,7 @@ const fadeIn = () => {
 };
 ```
 
-# Appearance
+## Appearance
 
 提供了用户外观偏好相关的信息，例如用户偏好的配色方案（浅色或深色）
 
@@ -54,7 +54,7 @@ Appearance.addChangeListener((colorScheme) => {});
 const colorScheme = useColorScheme();
 ```
 
-# AppRegistry
+## AppRegistry
 
 运行所有 React Native 应用程序的 JS 入口点,应用程序根组件应使用“AppRegistry.registerComponent”注册自身，然后本机系统可以加载应用程序的捆绑包，然后在准备就绪时通过调用“AppRegistry.runApplication”实际运行该应用程序
 
@@ -75,13 +75,13 @@ AppRegistry.runApplication("my-app", {
 // 页面关掉时，原生用同一个数字调用 unmountApplicationComponentAtRootTag，只拆这一棵树
 ```
 
-# RootTag
+## RootTag
 
 RootTag 是原生根视图的实例编号。它把一棵 JS 组件树钉到屏幕上那一个具体的 RootView 上
 
 一个 JS 运行时里如果同时有多块 RN 界面，每块 RootView 各有自己的 RootTag。挂载、更新 initialProps、卸载都靠这个数字找对那一块，不会拆到另一块上。你笔记里那种按业务进页面再挂 RootView 的做法，每次挂上的就是一个新的 RootTag
 
-# AppState
+## AppState
 
 应用当前是在前台还是在后台
 
@@ -101,7 +101,7 @@ useEffect(() => {
 }, []);
 ```
 
-# DevSettings
+## DevSettings
 
 模块可以对开发者菜单进行一些自定义
 
@@ -114,7 +114,7 @@ DevSettings.addMenuItem("Show Secret Dev Screen", () => {
 DevSettings.reload();
 ```
 
-# Dimensions
+## Dimensions
 
 获取应用窗口或屏幕的宽度和高度
 
@@ -138,7 +138,7 @@ useEffect(() => {
 const { height, width } = useWindowDimensions();
 ```
 
-# I18nManager
+## I18nManager
 
 提供了管理从右到左（RTL）布局方向的工具方法，适用于阿拉伯语、希伯来语等 RTL 语言
 
@@ -155,7 +155,7 @@ static swapLeftAndRightInRTL: (swapLeftAndRight: boolean) => void; // 在 RTL �
 
 ```
 
-# Keyboard
+## Keyboard
 
 控制键盘相关的事件
 
@@ -164,15 +164,15 @@ static addListener: (eventType,listener) => EventSubscription;
 Keyboard.dismiss();
 ```
 
-# LayoutAnimation
+## LayoutAnimation
 
 在下一次布局发生时，自动为视图添加动画效果以过渡到新位置
 
-# Linking
+## Linking
 
 提供了一个通用的接口来与传入和传出的 App 链接进行交互
 
-# PanResponder
+## PanResponder
 
 手势库
 
@@ -203,7 +203,7 @@ const App = () => {
 };
 ```
 
-# PixelRatio
+## PixelRatio
 
 获取到设备的像素密度和字体缩放比
 
@@ -218,7 +218,7 @@ const image = getImage({
 PixelRatio.get() === 1 // 获取像素密度
 ```
 
-# Platform
+## Platform
 
 ```ts
 Platform.OS; // 'android' | 'ios'
@@ -235,7 +235,7 @@ Platform.select({
 });
 ```
 
-# Share
+## Share
 
 打开一个对话框来分享文本内容
 
@@ -254,7 +254,7 @@ if (result.action === Share.sharedAction) {
 }
 ```
 
-# 变换Transform
+## 变换Transform
 
 ```ts
 <View style={[styles.box,{transform: [{scaleX: 2}]}]}>
@@ -262,7 +262,7 @@ if (result.action === Share.sharedAction) {
 </View>
 ```
 
-# Vibration
+## Vibration
 
 设备振动
 

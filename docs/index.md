@@ -27,7 +27,10 @@ features:
 
 # 使用说明
 
-这是个人研发知识库。每篇笔记都是 Markdown。改完先把 `main` `git push` 上去，再执行 `npm run release`，才会发布到 GitHub Pages。
+这是个人研发知识库。每篇笔记都是 Markdown。改完先把 `main` `git push` 上去，再执行 `npm run release`，才会发布到 GitHub Pages 和 腾讯云服务器。
+
+- 腾讯云：https://holmes1124.top/
+- GitHub Pages：https://holmes1124.github.io/DOCS/
 
 ## 本地预览
 
@@ -42,7 +45,7 @@ npm run dev
 
 1. 在 `docs/` 下对应分类目录新建 `.md` 文件，第一行写 `# 标题`，侧边栏会用这个标题。
 2. 新分类：在 `docs/` 下建文件夹（可以用中文，例如 `docs/前端/react/`），里面放一篇 `index.md`，第一行写分组名；没有 `index.md` 时分组名就是目录名。
-3. 需要固定顺序时，文件名或目录名加数字前缀，例如 `01-usage.md`（显示时会去掉前缀）。
+3. 需要固定顺序时，文件名或目录名加数字前缀，例如 `01-usage.md`。菜单和 URL 都会去掉前缀；没有序号的排在后面。
 4. 本地 `npm run dev` 确认导航。新建文件后如果侧边栏没更新，重启一次开发服务。
 5. 提交并推送到 `main`。
 

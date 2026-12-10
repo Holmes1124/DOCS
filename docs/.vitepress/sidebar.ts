@@ -6,10 +6,42 @@ import type { DefaultTheme } from "vitepress";
 /** docs/ 根目录，扫描侧边栏时从这里开始。 */
 const docsRoot = fileURLToPath(new URL("..", import.meta.url));
 const skipDirs = new Set([".vitepress", "public", "node_modules"]);
+const orderPrefix = /^(\d+)[-_]/;
 
 /** 去掉排序用的数字前缀，如 `01-usage` → `usage`。 */
 function stripOrderPrefix(name: string) {
-  return name.replace(/^\d+[-_]/, "");
+  return name.replace(orderPrefix, "");
+}
+
+/**
+ * 去掉路径每一段的排序前缀。
+ * `01-前端/01-web基础/HTML.md` → `前端/web基础/HTML.md`
+ */
+export function rewriteDocPath(rel: string) {
+  return rel.split("/").map(stripOrderPrefix).join("/");
+}
+
+/** 带 `01-` 前缀的排在前面；没有序号的排到后面。 */
+function compareByOrderPrefix(a: string, b: string) {
+  const an = a.normalize("NFC");
+  const bn = b.normalize("NFC");
+  const ao = an.match(orderPrefix);
+  const bo = bn.match(orderPrefix);
+  if (ao && !bo) {
+    return -1;
+  }
+  if (!ao && bo) {
+    return 1;
+  }
+  if (ao && bo) {
+    const diff = Number(ao[1]) - Number(bo[1]);
+    if (diff !== 0) {
+      return diff;
+    }
+  }
+  return stripOrderPrefix(an).localeCompare(stripOrderPrefix(bn), "zh-CN", {
+    numeric: true,
+  });
 }
 
 /**
@@ -23,12 +55,14 @@ function readTitle(filePath: string, fallback: string) {
 }
 
 /**
- * 把 docs 下的 Markdown 路径转成站点链接。
- * `前端/打包/webpack.md` → `/前端/打包/webpack`，`前端/react/react.md` → `/前端/react/react`。
+ * 把 docs 下的 Markdown 路径转成站点链接，并去掉排序前缀。
+ * `01-前端/打包/webpack.md` → `/前端/打包/webpack`。
  * 中文会做 NFC 归一化并 encodeURI，避免 macOS 与浏览器编码不一致导致 404。
  */
 function toLink(filePath: string) {
-  let rel = relative(docsRoot, filePath).replaceAll("\\", "/").normalize("NFC");
+  let rel = rewriteDocPath(
+    relative(docsRoot, filePath).replaceAll("\\", "/").normalize("NFC"),
+  );
   rel = rel.replace(/\.md$/, "");
   if (rel === "index") {
     return "/";
@@ -59,11 +93,7 @@ function firstLink(item: DefaultTheme.SidebarItem): string | undefined {
 function scan(dir: string): DefaultTheme.SidebarItem[] {
   const entries = readdirSync(dir, { withFileTypes: true })
     .filter((entry) => !entry.name.startsWith("."))
-    .sort((a, b) =>
-      a.name
-        .normalize("NFC")
-        .localeCompare(b.name.normalize("NFC"), "zh-CN", { numeric: true }),
-    );
+    .sort((a, b) => compareByOrderPrefix(a.name, b.name));
 
   const items: DefaultTheme.SidebarItem[] = [];
 
@@ -84,6 +114,14 @@ function scan(dir: string): DefaultTheme.SidebarItem[] {
 
       const folderName = stripOrderPrefix(entry.name.normalize("NFC"));
       const text = hasIndex ? readTitle(indexPath, folderName) : folderName;
+      // 文件夹里只有 index.md 时，当成普通菜单项，不再套一层空分组。
+      if (hasIndex && children.length === 0) {
+        items.push({
+          text,
+          link: toLink(indexPath),
+        });
+        continue;
+      }
       // 有子项的分组默认收起；当前页所在分组由主题自动展开。
       const group: DefaultTheme.SidebarItem = {
         text,

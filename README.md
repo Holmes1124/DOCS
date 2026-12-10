@@ -30,5 +30,5 @@ npm run preview
 npm run release
 ```
 
-- 腾讯云 COS：`https://docs-1301437096.cos-website.ap-guangzhou.myqcloud.com`（新桶默认域名可能无法网页预览）
+- 腾讯云：https://holmes1124.top/
 - GitHub Pages：https://holmes1124.github.io/DOCS/

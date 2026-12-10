@@ -1,6 +1,6 @@
 # 三方常用库
 
-# ｜react Intl 国际化
+## react Intl 国际化
 
 ```tsx
 // src/locales/zh-CN.ts
@@ -31,7 +31,7 @@ export default function UserPanel() {
 }
 ```
 
-# ｜react表单库
+## react表单库
 
 1. ant design form
 2. Formik

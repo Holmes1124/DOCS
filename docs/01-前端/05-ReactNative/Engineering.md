@@ -7,7 +7,7 @@
 - **iOS** 在 `ios/`。用 Mac 上的 Xcode 编译，装到 iPhone。
 - **Android** 在 `android/`。用 Gradle 编译，产物是 apk，装到安卓手机。Android Studio 是调用 Gradle 的界面。
 
-# ｜JS
+## JS
 
 ```text
 RnDemo/
@@ -36,7 +36,7 @@ JS 依赖写在 `package.json` 里。Metro 从 `index.js` 顺着 `import` 打成
 
 `specs/` 是自己写的原生能力的接口说明，在 `package.json` 的 `codegenConfig` 里登记。autolinking 只扫 npm 装进来的库，扫不到这里。对应的原生代码要自己放进 `ios/` 和 `android/app/src`。
 
-# ｜ autoLinking
+## autoLinking
 
 `npm install` 只负责下载。Autolinking 接着做一件事：找出哪些库带了原生代码，告诉 Xcode 和 Gradle 把那些代码一起编译进 App。
 
@@ -76,7 +76,7 @@ React Native 自己不在这份清单里。它是已经编译好的二进制，�
 
 React Native 自己不在名单里。它从 Maven 下载，Maven 是 Android 的包仓库，作用类似 npm。坐标写在 `app/build.gradle`：`com.facebook.react:react-android`。CodePush 还有一份 `codepush.gradle`，autolinking 不会自动执行它，要在 `app/build.gradle` 里写 `apply from`，用来把 deployment key 写进 App 资源。
 
-# ｜iOS
+## iOS
 
 `ios/` 是 Xcode 工程。用 Xcode 打开 `RnDemo.xcworkspace`，不要只开旁边的 `xcodeproj`。点编译后，Xcode 把这里的 Swift 代码和 autolinking 接上的库编成一个 App。
 
@@ -105,7 +105,7 @@ ios/
 
 `generate-env-xcconfig.sh` 在 Debug 时读 `.env.staging`，Release 时读 `.env.production`，写成 `ios/tmp.xcconfig`。`Info.plist` 从这里拿 CodePush 的 key。
 
-# ｜Android
+## Android
 
 `android/` 是 Gradle 工程。在仓库里执行 `cd android && ./gradlew assembleDebug` 就会编译，不必先打开 Android Studio。`./gradlew` 是仓库自带的 Gradle 启动脚本，用来固定 Gradle 版本。
 

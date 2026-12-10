@@ -6,7 +6,7 @@ Zustand 和 Redux 每次用一份新数据替换状态。MobX 是就地修改同
 
 下面按 MobX 7、`mobx-react-lite` 5 来写，函数组件，React 18 及以上。
 
-# ｜安装
+## 安装
 
 ```bash
 npm i mobx mobx-react-lite
@@ -14,7 +14,7 @@ npm i mobx mobx-react-lite
 
 `mobx` 管状态。`mobx-react-lite` 把函数组件接上这份状态。类组件再装 `mobx-react`，这里用不到。
 
-# ｜最小例子
+## 最小例子
 
 `makeAutoObservable` 看对象上已有的成员，自己区分数据、派生值和修改方法。这个对象就是 store，放在模块里，全应用一份。
 
@@ -53,15 +53,15 @@ const CounterView = observer(function CounterView() {
 
 点击时调用 `counter.inc()`，`this` 就是 `counter`。把方法拆出来再传要另外处理，见下面的 `autoBind`。
 
-# ｜makeAutoObservable 怎么推断
+## makeAutoObservable 怎么推断
 
-| 成员 | 变成 |
-| --- | --- |
-| 普通字段 | observable，可观察的数据 |
-| getter | computed，带缓存的派生值 |
-| setter | action |
-| 普通方法 | autoAction，修改状态的动作 |
-| generator 方法（`*load()`） | flow，异步动作 |
+| 成员                        | 变成                       |
+| --------------------------- | -------------------------- |
+| 普通字段                    | observable，可观察的数据   |
+| getter                      | computed，带缓存的派生值   |
+| setter                      | action                     |
+| 普通方法                    | autoAction，修改状态的动作 |
+| generator 方法（`*load()`） | flow，异步动作             |
 
 第二个参数用来改推断。`false` 表示跳过，这个成员保持原样：
 
@@ -107,7 +107,7 @@ export class Todo {
 
 第三个参数里的 `autoBind: true` 把方法绑到这一份实例上，于是 `onClick={todo.toggle}` 里的 `this` 仍是这条 todo。默认不绑。不写 `autoBind` 时，用 `onClick={() => todo.toggle()}`。
 
-# ｜显式标注
+## 显式标注
 
 每个成员想自己指定时用 `makeObservable`。推断够用就可以不写。
 
@@ -157,7 +157,7 @@ class Counter {
 
 TypeScript 5 起把 `experimentalDecorators` 关掉。继续用 `makeAutoObservable` 的话，编译配置不用动。
 
-# ｜React 里谁会重渲染
+## React 里谁会重渲染
 
 `observer` 只跟踪这次渲染期间读过的 observable。事件回调里读到的字段不会被订阅。
 
@@ -216,7 +216,7 @@ function Page() {
 
 `observer` 自己会比较 props。外层再包 `memo` 通常是多余的。
 
-# ｜action：一次改完再通知
+## action：一次改完再通知
 
 一个 action 里改几个字段，订阅者等这个函数返回后收到一次通知。中间状态不会漏到界面上。
 
@@ -237,7 +237,7 @@ import { configure } from "mobx";
 configure({ enforceActions: "always" });
 ```
 
-# ｜computed
+## computed
 
 getter 就是派生值。依赖的字段没变时，再次读取直接返回上次的结果。
 
@@ -249,7 +249,7 @@ get unfinishedCount() {
 
 getter 里只计算。改状态、发请求放在方法里。computed 在依赖变化后可能被求值多次，副作用会重复跑。
 
-# ｜异步
+## 异步
 
 普通 `async` 方法里，只有第一个 `await` 之前的代码算在 action 内。`await` 之后再改字段，用 `runInAction` 包起来。这样能通过严格模式检查，连续几次赋值也还是一次通知。
 
@@ -332,7 +332,7 @@ useEffect(() => {
 
 构建工具如果把 generator 转掉了，推断会失效，在第二个参数里写明 `load: flow`。
 
-# ｜组件外监听
+## 组件外监听
 
 日志、同步到别的库、在请求模块里等一个条件，都可以不经过组件。三个函数都返回取消订阅的函数。
 
@@ -389,7 +389,7 @@ useEffect(
 );
 ```
 
-# ｜同一份逻辑要多份实例
+## 同一份逻辑要多份实例
 
 模块里的 `makeAutoObservable({ ... })` 是单例。一个页面上同时编辑两篇文章时，用类，每个 Provider 持有自己的实例。
 
@@ -421,7 +421,9 @@ export function EditorProvider({
   children: React.ReactNode;
 }) {
   const [editor] = useState(() => new Editor(initialText));
-  return <EditorContext.Provider value={editor}>{children}</EditorContext.Provider>;
+  return (
+    <EditorContext.Provider value={editor}>{children}</EditorContext.Provider>
+  );
 }
 
 function useEditor() {
@@ -471,7 +473,7 @@ class RootStore {
 
 根对象自己没有可观察字段时，可以不调用 `makeAutoObservable`，它只是一个容器。
 
-# ｜只属于某个组件的状态
+## 只属于某个组件的状态
 
 用 `useLocalObservable`。对象在这个组件第一次渲染时创建。组件仍然要包 `observer`，这个 hook 自己不订阅。
 
@@ -490,7 +492,7 @@ const Timer = observer(function Timer() {
 });
 ```
 
-# ｜数组和对象
+## 数组和对象
 
 在 action 里按普通数组改即可。`push`、`splice`、按下标替换，都会通知订阅者。整份换掉就直接赋值。
 
@@ -537,7 +539,7 @@ import { toJS } from "mobx";
 console.log(toJS(users.list));
 ```
 
-# ｜服务端渲染
+## 服务端渲染
 
 服务端渲染完就不会再更新。在入口关掉订阅，避免 `observer` 在服务端挂上反应：
 
@@ -547,7 +549,7 @@ import { enableStaticRendering } from "mobx-react-lite";
 enableStaticRendering(typeof window === "undefined");
 ```
 
-# ｜旧文章里已经变了的写法
+## 旧文章里已经变了的写法
 
 MobX 7 拿掉了一批旧入口，按现在的文档写：
 

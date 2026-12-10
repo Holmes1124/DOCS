@@ -2,13 +2,7 @@
 
 Zustand 是一个很小的 React 状态库。调用 `create` 得到一个 hook，这个 hook 就是 store：组件里用它读状态、调方法改状态。默认不需要 Provider，也不需要 action type 和 reducer。
 
-# ｜安装
-
-```bash
-npm i zustand
-```
-
-# ｜最小例子
+## 最小例子
 
 状态和方法写在同一个对象里。`set` 用来改状态，默认做浅合并：只传改动的字段，其余字段保留。
 
@@ -44,7 +38,7 @@ export default function Counter() {
 
 传入 `useCounter` 的函数叫选择器。组件只订阅它返回的那一块数据。这里 `count` 变了才会重新渲染，别的字段变化不会带动这个组件。
 
-# ｜set 和 get
+## set 和 get
 
 `set` 有两种写法：
 
@@ -74,7 +68,7 @@ const useCart = create<CartState>((set, get) => ({
 
 `total` 是方法，调用时才计算。如果希望 `total` 是随状态一起存的数字，就在每个会改 `price` / `qty` 的 action 里同时 `set` 它。
 
-# ｜选择器
+## 选择器
 
 一次拿出整个 store，任意字段变化都会让组件重渲染：
 
@@ -107,7 +101,7 @@ const names = useUsers(
 );
 ```
 
-# ｜组件外读写
+## 组件外读写
 
 store 是普通对象，事件回调、请求模块里可以直接用，不必包一层组件。
 
@@ -124,7 +118,7 @@ const unsubscribe = useCounter.subscribe((state, prev) => {
 unsubscribe();
 ```
 
-# ｜异步
+## 异步
 
 异步逻辑直接写成 store 里的方法。请求前写下 loading，回来再写数据。`set` 可以在 `await` 前后各调用一次。
 
@@ -175,7 +169,7 @@ export default function UserList() {
 }
 ```
 
-# ｜拆分
+## 拆分
 
 数据互不相干时，各写一个 `create`。计数和用户列表就是两个 store，互不影响。
 
@@ -222,7 +216,7 @@ export const useZoo = create<BearSlice & FishSlice>()((...args) => ({
 
 `StateCreator` 的后三个类型参数是中间件占位。没有中间件时写成 `[], [], []`。slice 之间要互相读状态，把 `get` 也接上，通过 `get()` 拿另一块的字段。
 
-# ｜中间件
+## 中间件
 
 中间件是包住 store 创建函数的一层。常用两个：`persist` 把状态存进 `localStorage`，刷新还在；`devtools` 接到 Redux DevTools。
 
@@ -270,7 +264,7 @@ useSettings.persist.onFinishHydration(() => {
 });
 ```
 
-# ｜同一个 store 要多份实例
+## 同一个 store 要多份实例
 
 `create` 出来的 store 是全局单例。一个页面上要多份互不相干的状态（比如同时编辑两篇文章），用 `createStore` 配 Context。`createStore` 来自 `zustand/vanilla`，也可以从 `zustand` 一起导入。
 

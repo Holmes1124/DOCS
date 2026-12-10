@@ -38,7 +38,7 @@ override fun onCreate(savedInstanceState: Bundle?) {
 | Drawer            | `@react-navigation/drawer`            | 侧滑菜单                                                                           |
 | Stack             | `@react-navigation/stack`             | 转场要自己插值时再用。手势在 JS 里，不如原生栈顺                                   |
 
-## ｜根导航
+## 根导航
 
 ```tsx
 import { NavigationContainer } from "@react-navigation/native";
@@ -102,7 +102,7 @@ function HomeStack() {
 }
 ```
 
-## ｜嵌套
+## 嵌套
 
 `HomeList` 和 `Details` 在同一层栈里，直接跳，参数给 `Details`：
 
@@ -196,7 +196,7 @@ navigation.goBack();
 | `setOptions`                       | 改当前页的标题栏等选项                                                                                          |
 | `setParams`                        | 把新参数合并进当前页。整份替换用 `replaceParams`                                                                |
 
-## ｜页面间参数传递
+## 页面间参数传递
 
 跳转的第二个参数就是目标页的 `route.params`。类型写在 `ParamList` 里。`navigate` 到当前已经打开的这一页时，只更新参数；`push` 会再压一页，参数只属于新的那一页。
 
@@ -297,7 +297,7 @@ useLayoutEffect(() => {
 }, [navigation, route.params.id, save]);
 ```
 
-## ｜生命周期
+## 生命周期
 
 栈里的页面被盖住后仍然挂着，`useEffect` 只在挂载时跑一次。回到这个页面要刷新，听 `focus`。
 
@@ -360,7 +360,7 @@ usePreventRemove(dirty, ({ data }) => {
 
 `state` 看的是整层导航器，不是单个页面。统计页面浏览写在 `NavigationContainer` 的 `onStateChange` 上。只看当前这一层就 `navigation.addListener("state", ...)`。
 
-## ｜深层链接
+## 深层链接
 
 路径配在 `NavigationContainer` 的 `linking` 上。`screens` 的结构和 `Screen` 的 `name` 一致。
 
@@ -382,7 +382,7 @@ usePreventRemove(dirty, ({ data }) => {
 
 冷启动的地址还没解析完时，`NavigationContainer` 可以收 `fallback` 显示启动页。
 
-## ｜静态配置
+## 静态配置
 
 7.x 还可以把页面写成对象，再用 `createStaticNavigation` 生成根组件。页面列表是固定的时候，参数类型能从组件推出来，少写一份 `ParamList`。页面要按运行时数据增减时，还是用上面的 `<Stack.Screen>`。
 
@@ -407,7 +407,7 @@ export function App() {
 
 登录分流在静态配置里用 `if` 挂一个 hook，返回 `true` 的页面才会注册。另一套独立导航（例如小程序里的导航）包在 `NavigationIndependentTree` 里，再放自己的 `NavigationContainer`。
 
-## ｜react-native-safe-area-context使用
+## react-native-safe-area-context使用
 
 刘海、状态栏、底部横条的距离从这里拿。用这个库的 `SafeAreaView`，不要用 `react-native` 自带的那个：自带的只在 iOS 上缩进，也不能指定留哪几条边。
 

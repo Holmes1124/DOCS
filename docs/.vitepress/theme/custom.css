@@ -1,0 +1,171 @@
+/*
+ * Mermaid 在挂进 .vp-doc 之前按 line-height: 1.5 量好 foreignObject。
+ * .vp-doc p { line-height: 28px } 随后把每行撑高 4px，SVG overflow:hidden 会裁掉最后一行。
+ */
+.vp-doc .mermaid p {
+  margin: 0;
+  line-height: inherit;
+}
+
+.vp-doc .mermaid {
+  position: relative;
+  overflow-x: auto;
+}
+
+.vp-doc .mermaid > svg {
+  width: var(--diagram-width);
+  height: var(--diagram-height) !important;
+  max-width: none;
+}
+
+/* 深色页面对齐 Markdown 预览：节点与页面同色，青色描边，浅色文字，连线标签不铺白底。 */
+.dark :is(.vp-doc .mermaid, .mermaid-lightbox) .node :is(rect, circle, ellipse, polygon, path) {
+  fill: var(--vp-c-bg) !important;
+  stroke: #649bb8 !important;
+}
+
+.dark :is(.vp-doc .mermaid, .mermaid-lightbox) :is(.label, .nodeLabel, .edgeLabel),
+.dark :is(.vp-doc .mermaid, .mermaid-lightbox) :is(.label, .nodeLabel, .edgeLabel) :is(span, p, text) {
+  color: #ffffff !important;
+  fill: #ffffff !important;
+  background-color: transparent !important;
+}
+
+.dark :is(.vp-doc .mermaid, .mermaid-lightbox) .edgeLabel rect,
+.dark :is(.vp-doc .mermaid, .mermaid-lightbox) .labelBkg {
+  fill: transparent !important;
+  stroke: none !important;
+  background-color: transparent !important;
+  opacity: 1 !important;
+}
+
+.dark :is(.vp-doc .mermaid, .mermaid-lightbox) :is(.flowchart-link, .edgePaths .path) {
+  stroke: #8a8a8a !important;
+}
+
+.dark :is(.vp-doc .mermaid, .mermaid-lightbox) :is(.arrowheadPath, marker path) {
+  fill: #8a8a8a !important;
+  stroke: #8a8a8a !important;
+}
+
+.mermaid-zoom {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 8px;
+  background: var(--vp-c-bg);
+  color: var(--vp-c-text-1);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+  cursor: pointer;
+}
+
+.mermaid-zoom:hover {
+  border-color: var(--vp-c-brand-1);
+  color: var(--vp-c-brand-1);
+}
+
+.vp-doc .mermaid .mermaid-zoom svg {
+  width: 16px !important;
+  height: 16px !important;
+  max-width: none !important;
+}
+
+.mermaid-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  padding: 28px;
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.mermaid-lightbox-panel {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  border-radius: 16px;
+  background: var(--vp-c-bg);
+  box-shadow:
+    0 16px 48px rgba(0, 0, 0, 0.22),
+    0 0 0 1px rgba(0, 0, 0, 0.06);
+}
+
+.mermaid-lightbox-toolbar {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 8px;
+  background: var(--vp-c-bg);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+
+.mermaid-lightbox-toolbar button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-right: 1px solid var(--vp-c-divider);
+  background: transparent;
+  color: var(--vp-c-text-2);
+  cursor: pointer;
+}
+
+.mermaid-lightbox-toolbar button:last-child {
+  border-right: 0;
+}
+
+.mermaid-lightbox-toolbar button:hover:not(:disabled) {
+  color: var(--vp-c-text-1);
+  background: var(--vp-c-bg-soft);
+}
+
+.mermaid-lightbox-toolbar button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.mermaid-lightbox-toolbar svg {
+  width: 16px;
+  height: 16px;
+}
+
+.mermaid-lightbox-stage {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  padding: 64px 32px 32px;
+}
+
+.mermaid-lightbox-stage.is-overflow {
+  align-items: flex-start;
+  justify-content: flex-start;
+}
+
+.mermaid-lightbox-canvas {
+  flex: none;
+}
+
+.mermaid-lightbox-canvas svg {
+  display: block;
+  max-width: none !important;
+  max-height: none !important;
+}

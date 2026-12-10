@@ -47,7 +47,7 @@ AppRegistry.registerComponent("Order", () => App);
 
 页面属于同一个流程、要共享导航和同一棵 React 树时，这些应用收回一个运行时，再用下面的方式拆 JS。
 
-# ｜metro拆包
+## metro拆包
 
 Metro 自己有两层行为，生产环境要的是下面第二层。
 
@@ -190,7 +190,7 @@ npx react-native bundle \
 
 日常 `yarn start` 继续用默认的 Metro 配置。上面两份配置只用于打 release。Metro 没有官方的「生产环境再加载一个 bundle」接口，第二份脚本要自己接到 Hermes 上执行。旧架构里是 `CatalystInstance` 连续加载两个脚本；新架构要接 `ReactHost` 所在的那次 JS 执行。热更新也得按包分别发，基础包一变，依赖它的业务包要一起换，因为 id 表变了。
 
-# ｜re-pack拆包
+## re-pack拆包
 
 [Re.Pack](https://re-pack.dev) 用 Rspack 替换 Metro。动态 `import()` 在 release 里会变成独立 chunk，由 `ScriptManager` 下载并在同一个 JS 运行时里执行。一个仓库里按页面拆，用 async chunk 就够。多个团队各自发自己的包，再用 Module Federation。
 

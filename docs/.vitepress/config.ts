@@ -1,6 +1,10 @@
 import { defineConfig } from "vitepress";
 import { withMermaid } from "vitepress-plugin-mermaid";
-import { nav, sidebar } from "./sidebar";
+import {
+  flattenMermaidDiamondEsbuildPlugin,
+  flattenMermaidDiamondPlugin,
+} from "./flatten-mermaid-diamond";
+import { nav, rewriteDocPath, sidebar } from "./sidebar";
 
 const base = process.env.DOCS_BASE ?? "/";
 
@@ -12,6 +16,7 @@ export default withMermaid(
     base,
     lastUpdated: true,
     cleanUrls: true,
+    rewrites: (id) => rewriteDocPath(id),
     themeConfig: {
       nav,
       sidebar,
@@ -55,9 +60,36 @@ export default withMermaid(
     mermaid: {
       fontFamily:
         '"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif',
+      theme: "base",
+      themeVariables: {
+        primaryColor: "#f2f2f2",
+        primaryTextColor: "#333333",
+        primaryBorderColor: "#5a6ba6",
+        lineColor: "#8a8a8a",
+        secondaryColor: "#ffffff",
+        tertiaryColor: "#ffffff",
+        background: "#ffffff",
+        mainBkg: "#f2f2f2",
+        secondBkg: "#ffffff",
+        nodeBorder: "#5a6ba6",
+        clusterBkg: "#f7f7f7",
+        clusterBorder: "#5a6ba6",
+        titleColor: "#333333",
+        edgeLabelBackground: "#ffffff",
+        textColor: "#333333",
+        fontSize: "13px",
+      },
+      // 记下原始宽度，页面里先缩进正文栏，点「放大」再用这个宽度。
+      flowchart: { useMaxWidth: false },
+      sequence: { useMaxWidth: false },
     },
     vite: {
+      // Mermaid 的判断框默认是正方形，这里改成更扁的菱形。
+      plugins: [flattenMermaidDiamondPlugin()],
       optimizeDeps: {
+        esbuildOptions: {
+          plugins: [flattenMermaidDiamondEsbuildPlugin()],
+        },
         include: [
           "fastdom",
           "fastdom/extensions/fastdom-promised.js",

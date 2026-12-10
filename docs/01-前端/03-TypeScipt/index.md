@@ -1,4 +1,4 @@
-# TypeScript
+# TypeScript简介
 
 ## 常用类型
 

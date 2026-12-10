@@ -1,15 +1,12 @@
 # React Router
 
-# ｜Hash路由
+## Hash路由
 
-- 优点：
-  兼容性好；不需要服务器配置；刷新页面不会404
-- 缺点
-  URL不够美观，带有#号；SEO不友好；
-
+- 优点：兼容性好；不需要服务器配置；刷新页面不会404
+- 缺点：URL不够美观，带有#号；SEO不友好；
 - 原理：
 
-1. hash 变化不请求服务器——http://a.com/#/x 变成 http://a.com/#/y，浏览器认为还是同一个资源，不发 HTTP 请求
+1. hash 变化不请求服务器—— `http://a.com/#/x` 变成 `http://a.com/#/y`，浏览器认为还是同一个资源，不发 HTTP 请求
 2. 产生历史记录——hash 变化会新增一条 history 记录，前进/后退按钮可用
 
 ```ts
@@ -25,17 +22,14 @@ function render() {
       break;
   }
 }
-// 导航（不刷新页面）
+
 location.hash = "#/about"; // URL 变了，页面无刷新切换
 ```
 
-# ｜History路由
+## History路由
 
-- 优点：
-  URL美观；SEO友好；可以使用HTML5的History API
-- 缺点：
-  需要服务器配置支持； 刷新页面可能出现404； 兼容性差
-
+- 优点：URL美观；SEO友好；可以使用HTML5的History API
+- 缺点：需要服务器配置支持； 刷新页面可能出现404； 兼容性差
 - 原理：
 
 1. 核心api
@@ -89,7 +83,7 @@ location / {
 }
 ```
 
-# ｜React Router的Router类型
+## React Router的Router类型
 
 1. BrowserRouter
 2. HashRouter
@@ -130,7 +124,7 @@ function LoginPage() {
 }
 ```
 
-# ｜获取url参数
+## 获取url参数
 
 ```ts
 import { useParams, useSearchParams, useLocation } from "react-router-dom";
@@ -140,7 +134,7 @@ import { useParams, useSearchParams, useLocation } from "react-router-dom";
 const { pathname, search, hash } = useLocation();
 ```
 
-# ｜react路由切换时，统一路由组件无法重新渲染，怎么解决
+## react路由切换时，同一路由组件无法重新渲染，怎么解决
 
 ```tsx
 <Route path="/users/:id" element={Users} key={location?.pathname} />
