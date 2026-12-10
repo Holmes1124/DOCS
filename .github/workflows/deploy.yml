@@ -34,16 +34,19 @@ jobs:
         run: npm run build
         env:
           DOCS_BASE: /
+      # cos-action 的 clean 用 remote_path 当列举前缀，写成 / 时删不掉根目录的旧对象。
+      # coscmd 会把 / 当成整个桶，--delete 只删本次构建里没有的文件。
       - name: Upload to COS
-        uses: TencentCloud/cos-action@v1
-        with:
-          secret_id: ${{ secrets.TENCENT_SECRET_ID }}
-          secret_key: ${{ secrets.TENCENT_SECRET_KEY }}
-          cos_bucket: ${{ secrets.COS_BUCKET }}
-          cos_region: ${{ secrets.COS_REGION }}
-          local_path: docs/.vitepress/dist
-          remote_path: /
-          clean: true
+        env:
+          TENCENT_SECRET_ID: ${{ secrets.TENCENT_SECRET_ID }}
+          TENCENT_SECRET_KEY: ${{ secrets.TENCENT_SECRET_KEY }}
+          COS_BUCKET: ${{ secrets.COS_BUCKET }}
+          COS_REGION: ${{ secrets.COS_REGION }}
+        run: |
+          python3 -m pip install --user coscmd
+          export PATH="$HOME/.local/bin:$PATH"
+          coscmd config -a "$TENCENT_SECRET_ID" -s "$TENCENT_SECRET_KEY" -b "$COS_BUCKET" -r "$COS_REGION"
+          coscmd upload -r -s -y --delete docs/.vitepress/dist/ /
 
   deploy-pages:
     runs-on: ubuntu-latest
