@@ -88,7 +88,7 @@ function scan(dir: string): DefaultTheme.SidebarItem[] {
       const group: DefaultTheme.SidebarItem = {
         text,
         items: children,
-        collapsed: children.length > 0,
+        // collapsed: children.length > 0,
       };
       if (hasIndex) {
         group.link = toLink(indexPath);
