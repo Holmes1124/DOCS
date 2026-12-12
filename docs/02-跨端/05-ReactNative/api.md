@@ -1,45 +1,8 @@
-# React-Native API
+# 核心API
 
 ## AccessibilityInfo
 
 设备当前是否启用了读屏器
-
-## Alert
-
-启动一个提示对话框
-
-```ts
-Alert.alert("Alert Title", "My Alert Msg", [
-  {
-    text: "Ask me later",
-    onPress: () => console.log("Ask me later pressed"),
-  },
-  {
-    text: "Cancel",
-    onPress: () => console.log("Cancel Pressed"),
-    style: "cancel",
-  },
-  { text: "OK", onPress: () => console.log("OK Pressed") },
-]);
-```
-
-## Animated
-
-useAnimatedValue ｜ Animated.timing ｜ Animated.Value ｜ Animated.ValueXY
-
-动画
-
-```ts
-const fadeAnim = useAnimatedValue(0);
-
-const fadeIn = () => {
-  Animated.timing(fadeAnim, {
-    toValue: 1,
-    duration: 5000,
-    useNativeDriver: true, // 是否原生驱动
-  }).start();
-};
-```
 
 ## Appearance
 
@@ -56,30 +19,33 @@ const colorScheme = useColorScheme();
 
 ## AppRegistry
 
-运行所有 React Native 应用程序的 JS 入口点,应用程序根组件应使用“AppRegistry.registerComponent”注册自身，然后本机系统可以加载应用程序的捆绑包，然后在准备就绪时通过调用“AppRegistry.runApplication”实际运行该应用程序
+JS 入口。根组件先登记名字，原生准备好后再启动，视图才挂上去。
+
+```mermaid
+flowchart TD
+  create["原生创建空 RootView，分配 rootTag<br/>Android ReactRootView<br/>旧架构 iOS RCTRootView"]
+  reg["registerComponent<br/>只登记名字"]
+  run["runApplication<br/>传入同一个 rootTag 和 initialProps"]
+  fiber["JS 建 Fiber 根<br/>HostRoot 记下这个 rootTag"]
+  mount["commit 后<br/>子视图挂回这块 RootView"]
+  close["页面关闭<br/>unmountApplicationComponentAtRootTag<br/>只拆这一棵树"]
+  create --> reg --> run --> fiber --> mount --> close
+```
+
+- **RootView**：原生容器，加进 Window 或 Activity。可以有多个实例。
+- **rootTag**： RootView实例编号。JS 和原生靠它认同一RootView实例。
+- **HostRoot**：Fiber 根。`stateNode.containerInfo.rootTag` 持有这个数字。
 
 ```ts
-// 1. 原生先创建一个空的根视图：Android 是 ReactRootView，旧架构 iOS 是 RCTRootView.这个视图带一个数字RootTag
-
 const App = () => <Text>App</Text>;
-// index.js.bundle 执行到这里只做登记
+
 AppRegistry.registerComponent("my-app", () => App);
 
-
-// runApplication(); JS 用它建立 Fiber 根，commit 之后生成的子视图也挂回这一个 RootView
 AppRegistry.runApplication("my-app", {
   rootTag: 1,
   initialProps: { userId: "u1" },
 });
-
-// 页面关掉时，原生用同一个数字调用 unmountApplicationComponentAtRootTag，只拆这一棵树
 ```
-
-## RootTag
-
-RootTag 是原生根视图的实例编号。它把一棵 JS 组件树钉到屏幕上那一个具体的 RootView 上
-
-一个 JS 运行时里如果同时有多块 RN 界面，每块 RootView 各有自己的 RootTag。挂载、更新 initialProps、卸载都靠这个数字找对那一块，不会拆到另一块上。你笔记里那种按业务进页面再挂 RootView 的做法，每次挂上的就是一个新的 RootTag
 
 ## AppState
 
@@ -167,41 +133,6 @@ Keyboard.dismiss();
 ## LayoutAnimation
 
 在下一次布局发生时，自动为视图添加动画效果以过渡到新位置
-
-## Linking
-
-提供了一个通用的接口来与传入和传出的 App 链接进行交互
-
-## PanResponder
-
-手势库
-
-```ts
-const App = () => {
-  const pan = useRef(new Animated.ValueXY()).current;
-
-  const panResponder = useRef(
-    PanResponder.create({
-      onMoveShouldSetPanResponder: () => true, // 要求成为响应者：
-      onPanResponderMove: Animated.event([null, {dx: pan.x, dy: pan.y}], {
-        useNativeDriver: false,
-      }),
-      // 用户放开了所有的触摸点，且此时视图已经成为了响应者。一般来说这意味着一个手势操作已经成功完成
-      onPanResponderRelease: () => {
-        pan.extractOffset();
-      },
-    }),
-  ).current;
-
-  return (
-        <Animated.View
-          style={{ transform: [{translateX: pan.x}, {translateY: pan.y}]}}
-          {...panResponder.panHandlers}>
-          <View style={styles.box} />
-        </Animated.View>
-  );
-};
-```
 
 ## PixelRatio
 

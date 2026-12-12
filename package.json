@@ -6,10 +6,14 @@
     "dev": "vitepress dev docs",
     "build": "vitepress build docs",
     "preview": "vitepress preview docs",
+    "cy:open": "cypress open",
+    "cy:run": "cypress run --browser chrome",
     "release": "node scripts/release.mjs"
   },
   "devDependencies": {
+    "cypress": "^16.5.1",
     "mermaid": "^11.17.2",
+    "typescript": "^7.0.2",
     "vitepress": "^1.6.4",
     "vitepress-plugin-mermaid": "^2.0.17"
   }

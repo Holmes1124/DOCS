@@ -126,17 +126,20 @@ yarn ios ｜ yarn android 构建本地开发包，可安装到模拟器，
   },
   "build": {
     "development": {
-      // 若开启，则构建的包可以通过连接本地metro_url方式来本地开发
-      "developmentClient": true,
-      "distribution": "internal",
+      "developmentClient": true, // 会构建包含开发工具的自定义客户端
+      "distribution": "internal", // 构建的是内部版本
       "channel": "development"
     },
     "preview": {
       "distribution": "internal",
       "channel": "preview",
-      "ios": {
+      "ios": { // eas build 相当于ios目录下fastlane gym， 默认构建的是.ipa
         "simulator": true // 是否模拟器
       },
+      "android": {
+        "buildType": "apk" // 构建的是apk包; eas build 相当于android目录下执行./gradlew assembleRelease
+        "buildType": "app-bundle" // 默认构建的是.abb; eas build 相当于android目录下执行./gradlew bundleRelease
+      }
     },
     "production": {
       "channel": "production",

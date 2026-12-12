@@ -1,4 +1,4 @@
-# Python 虚拟环境与包管理：三个阶段
+# 虚拟环境与包管理
 
 目标始终是三件事：
 
@@ -8,11 +8,11 @@
 
 对应 npm：
 
-| 角色 | npm | pip-tools | uv |
-|---|---|---|---|
-| 声明 | `package.json` | `requirements.in` | `pyproject.toml` |
-| 锁定 | `package-lock.json` | 编译后的 `requirements.txt` | `uv.lock` |
-| 环境 | `node_modules` | `.venv` | `.venv` |
+| 角色 | npm                 | pip-tools                   | uv               |
+| ---- | ------------------- | --------------------------- | ---------------- |
+| 声明 | `package.json`      | `requirements.in`           | `pyproject.toml` |
+| 锁定 | `package-lock.json` | 编译后的 `requirements.txt` | `uv.lock`        |
+| 环境 | `node_modules`      | `.venv`                     | `.venv`          |
 
 手写或 `pip freeze` 得到的 `requirements.txt` 看起来也有 `==`，但锁的是「这台机器此刻装了什么」，不是从声明解析出的依赖图，也没有 hash / 平台标记；`pip install -r` 只加不删，所以换机器、脏 venv 时仍可能不一致。
 
@@ -179,11 +179,11 @@ dev = ["pytest", "ruff"]
 
 ## 怎么选
 
-| 场景 | 用 |
-|---|---|
-| 单个脚本、依赖极少 | 阶段一 |
+| 场景                            | 用                       |
+| ------------------------------- | ------------------------ |
+| 单个脚本、依赖极少              | 阶段一                   |
 | 已有 `requirements.in` 的老项目 | 阶段二，或 3a 只换加速器 |
-| 新项目 | 阶段三（3b） |
+| 新项目                          | 阶段三（3b）             |
 
 不要混用：同一项目不要既 `pip install` / `uv add` 各写各的。  
 改依赖后：阶段二跑 `pip-compile` + `pip-sync`；阶段三跑 `uv add` 或 `uv lock` + `uv sync`。

@@ -1,4 +1,4 @@
-# h5 js桥
+# Native-js桥
 
 ```ts
 class JSBridge {
