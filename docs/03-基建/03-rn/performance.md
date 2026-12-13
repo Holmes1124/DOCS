@@ -1,6 +1,6 @@
 # RN性能
 
-本文从基建角度定义 React Native 的核心性能指标：每个指标在量什么、从哪一时刻算到哪一时刻、线上按什么口径聚合，以及用 Sentry 还是 APM 来采。指标用于发现版本劣化，告警和熔断见 [RN 稳定性](./Stability.md)。错误、符号还原和 Sentry 接入见 [Sentry 接入](../Sentry.md)。Web 侧的同类定义见 [Web 性能](../02-web/performance.md)。
+本文从基建角度定义 React Native 的核心性能指标：每个指标在量什么、从哪一时刻算到哪一时刻、线上按什么口径聚合，以及用 Sentry 还是 APM 来采。指标用于发现版本劣化，告警和熔断见 [RN 稳定性](./Stability.md)。错误、符号还原和 Sentry 接入见 [Sentry 接入](../Sentry.md)。Web 侧的同类定义见 [Web 性能](../WEB/performance.md)。
 
 ## 一、和 Web 指标的对应关系
 

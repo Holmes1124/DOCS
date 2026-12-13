@@ -139,7 +139,7 @@ export function App() {
 | Host   | 用 `remotes` 在运行时加载这些模块     |
 | Shared | 把 React 这类库标成共享，避免加载两份 |
 
-Remote 构建后会产出入口清单。Host 在运行时读这份清单，再加载暴露出来的模块。两边都重新部署时，Host 不用因为 Remote 改了一行业务代码就重新构建。Webpack 侧的完整例子见 [模块联邦](../ModuleFederation.md)。
+Remote 构建后会产出入口清单。Host 在运行时读这份清单，再加载暴露出来的模块。两边都重新部署时，Host 不用因为 Remote 改了一行业务代码就重新构建。Webpack 侧的完整例子见 [模块联邦](./ModuleFederation.md)。
 
 ### 能力怎么对齐
 
