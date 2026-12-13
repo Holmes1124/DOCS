@@ -74,7 +74,7 @@ npx react-native start --port 8081 --reset-cache
 
 ## 四、require、import() 与 inlineRequires
 
-这三者决定模块的顶层代码何时执行。`react-native bundle` 打出的 release 仍是一份文件，页面代码和 Hermes 字节码都在这份启动包里。要把 release 拆成多份文件，用 [拆包] 。
+这三者决定模块的顶层代码何时执行。`react-native bundle` 打出的 release 仍是一份文件，页面代码和 Hermes 字节码都在这份启动包里。要把 release 拆成多份文件，用 [拆包](./metro拆包.md)。
 
 ### 4.1 `require()`
 
@@ -487,7 +487,7 @@ curl "http://localhost:8081/dependency-graph?entryFile=index.js" | head -c 2000
 
 1. **保持默认缓存**：不要随意清空缓存或关闭磁盘缓存，增量构建依赖它。
 2. **保留 inlineRequires**：`getDefaultConfig` 已默认开启，它推迟符合条件的 `require`，缩短冷启动。产物体积不变。覆盖 `getTransformOptions` 时把 `inlineRequires: true` 留在返回值里。细则见第四节。
-3. **收紧入口的同步依赖**：入口只留导航壳。大页面放进函数内 `require` 或 `import()`。release 仍是一个文件；要拆文件见 [拆包](../../02-跨端/05-ReactNative/04-unpacking.md) 或 [Re.Pack](./repack.md)。
+3. **收紧入口的同步依赖**：入口只留导航壳。大页面放进函数内 `require` 或 `import()`。release 仍是一个文件；要拆文件见 [拆包](./metro拆包.md) 或 [Re.Pack](./repack.md)。
 4. **图片资源压缩**：打包前压缩图片，或改用 `expo-image` 等带缓存能力的组件。
 5. **生产构建关闭 dev 模式**：`--dev false` 会启用压缩与死代码消除，务必在发布构建中使用。
 6. **谨慎使用装饰器等实验性语法**：需要额外 Babel 插件支持，配置不当会拖慢转译。

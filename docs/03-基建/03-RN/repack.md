@@ -2,7 +2,7 @@
 
 Re.Pack 用 Rspack 或 Webpack 给 React Native 打包。它接上 Community CLI 的 `start` 和 `bundle`，用 `ScriptManager` 把拆出来的 JS 下载下来，并执行进当前的 Hermes。Metro 在 release 里把业务收成一份文件；Re.Pack 让动态 `import()` 在 release 里仍是独立 chunk，多个团队也可以各自构建，再在运行时加载。
 
-这篇按 Re.Pack 5.5、Rspack 来写。配置模型和 [Rspack](../pack/Rspack.md) 相同，模块联邦的角色见 [模块联邦](../pack/ModuleFederation.md)。Metro 手动拆包和拆包要解决的问题见 [拆包](../../02-跨端/05-ReactNative/04-unpacking.md)。
+这篇按 Re.Pack 5.5、Rspack 来写。配置模型和 [Rspack](../pack/Rspack.md) 相同，模块联邦的角色见 [模块联邦](../pack/ModuleFederation.md)。Metro 手动拆包和拆包要解决的问题见 [拆包](./metro拆包.md)。
 
 ## 1. 它在运行时做什么
 
@@ -701,7 +701,7 @@ Remote 新增一个带原生代码的库时，Host 必须在下一次商店发�
 | 大部分用户都会用、又希望启动时先不执行 | 评估本地 chunk；Hermes 字节码发布时优先把这段留在主包 |
 | 少数用户才用的功能 | 远程 chunk，放到 CDN，并打开缓存和签名 |
 | 多个团队独立构建、独立发布 | Module Federation，Host 按清单加载 Remote |
-| 仍使用 Metro，只想把公共库和业务分成两包 | 按 [拆包](../../02-跨端/05-ReactNative/04-unpacking.md) 里的 Metro 手动拆法，自己维护模块 id |
+| 仍使用 Metro，只想把公共库和业务分成两包 | 按 [拆包](./metro拆包.md) 里的 Metro 手动拆法，自己维护模块 id |
 
 ## 9. 对不上时先看这些
 
