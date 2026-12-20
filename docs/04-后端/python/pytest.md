@@ -2,7 +2,7 @@
 
 pytest 收集名字以 `test_` 开头的函数并运行。函数里的 `assert` 不成立，这条用例失败，终端会打印表达式两边的值。
 
-下面按 pytest 8、Python 3.12 写，示例在 pytest 9 里同样能跑。课程项目的开发依赖是 `pytest>=8.4.2`，配置在 `api/pytest.ini`。测接口时和 `fastapi.md` 里的 `TestClient` 配合。要直接 `await` 被测协程，再装 `pytest-asyncio`，规则和 `asyncio.md` 相同。
+下面按 pytest 8、Python 3.12 写，示例在 pytest 9 里同样能跑。课程项目的开发依赖是 `pytest>=8.4.2`，配置在 `api/pytest.ini`。测接口时用 FastAPI 的 `TestClient`。要直接 `await` 被测协程，再装 `pytest-asyncio`。
 
 ## 安装
 
@@ -139,7 +139,7 @@ def test_error_text() -> None:
     assert "大于 0" in str(exc_info.value)
 ```
 
-Pydantic 校验失败抛的是 `ValidationError`，和 `pydantic.md` 里创建对象失败是同一种异常：
+Pydantic 校验失败抛的是 `ValidationError`，和创建对象失败是同一种异常：
 
 ```python
 from pydantic import BaseModel, ValidationError
@@ -262,7 +262,7 @@ def client() -> TestClient:
         yield c
 ```
 
-`with TestClient(app)` 进入时跑应用 `lifespan` 的前半段（初始化 Redis、Postgres、COS），离开 `with` 时跑后半段。`yield` 把客户端交给用例，全部用例结束后才离开 `with`。少了这个 `with`，启动逻辑不跑，访问数据库会得到 `RuntimeError: Postgres未初始化，请先调用init()`。`fastapi.md` 的测试一节是同一件事。
+`with TestClient(app)` 进入时跑应用 `lifespan` 的前半段（初始化 Redis、Postgres、COS），离开 `with` 时跑后半段。`yield` 把客户端交给用例，全部用例结束后才离开 `with`。少了这个 `with`，启动逻辑不跑，访问数据库会得到 `RuntimeError: Postgres未初始化，请先调用init()`。
 
 用例按参数名取这个客户端：
 
@@ -277,7 +277,7 @@ def test_get_status(client: TestClient) -> None:
     assert data.get("code") == 200
 ```
 
-`get` `post` 的参数和 `fastapi.md` 一致：`json=` 发 JSON body，`params=` 发查询字符串，`headers=` 发请求头。
+`get` `post` 的参数：`json=` 发 JSON body，`params=` 发查询字符串，`headers=` 发请求头。
 
 换掉某个依赖时，键是原来的函数，值是替身。一组用例共用 session 级客户端时，在用例结束前清掉，避免替身留到下一条：
 

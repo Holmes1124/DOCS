@@ -4,7 +4,7 @@
 
 关闭顺序和嵌套的 `async with` 一样，后进先出。标准库，下面按 Python 3.12 写。同步版是 `contextlib.ExitStack`。
 
-`asyncio.md` 里的 `async with` 是这里的起点。一个异步上下文管理器：
+一个异步上下文管理器：
 
 ```python
 class Conn:

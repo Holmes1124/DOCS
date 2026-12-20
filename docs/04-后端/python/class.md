@@ -2,7 +2,7 @@
 
 类把数据和方法放在一起。调用类得到实例。继承用来沿用一套行为，再改掉其中几处。`abc` 在运行时拦住还没写完的子类。`Protocol` 不看继承关系，检查器只看有没有这些方法。
 
-下面按 Python 3.12 写。标注运行时不检查，写法见 [typing.md](typing.md)。
+下面按 Python 3.12 写。标注运行时不检查。
 
 ## 定义和实例
 
@@ -341,7 +341,7 @@ class Bird(Animal):
 print(Bird().speak())                 # ...jiu
 ```
 
-`Animal` 继承 `ABC`，效果和 `class Animal(metaclass=ABCMeta)` 一样。标准库里的 `Iterable`、`Sequence`、`Mapping` 也是这种抽象基类，从 `collections.abc` 导入，用法见 [typing.md](typing.md)。
+`Animal` 继承 `ABC`，效果和 `class Animal(metaclass=ABCMeta)` 一样。标准库里的 `Iterable`、`Sequence`、`Mapping` 也是这种抽象基类，从 `collections.abc` 导入。
 
 ## 抽象属性和抽象类方法
 

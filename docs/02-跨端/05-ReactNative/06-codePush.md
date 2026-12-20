@@ -37,7 +37,7 @@ iOS 和 Android 各建一个应用。bundle 和钥匙都不通用。
 | 0.76 – 0.82                    | `@revopush/react-native-code-push@2.5`                      |
 | 0.83 及以上（`RnDemo` 在这里） | `@revopush/react-native-code-push@2.6`                      |
 
-下面这条教程按 `DEMOS/rnDemo` 写。Expo 项目继续用 `eas update`，见 `expo.md`。
+下面这条教程按 `DEMOS/rnDemo` 写。Expo 项目继续用 `eas update`。
 
 只改组件、文案、样式、接口地址时发 CodePush。下面这些要重新打包：
 

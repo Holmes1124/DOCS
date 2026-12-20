@@ -2,7 +2,7 @@
 
 函数把一段计算收成名字。定义时写出形参，调用时传入实参。同一次定义可以按位置传、按名字传、省略带默认值的、一次传一串。
 
-下面按 Python 3.12 写。例子里的 `-> int` 只是标注，运行时不检查。类型写法见 [typing.md](typing.md)。
+下面按 Python 3.12 写。例子里的 `-> int` 只是标注，运行时不检查。
 
 ## 定义和返回
 
@@ -345,7 +345,7 @@ print(apply(square, 4))     # 16
 print(apply(shifted, 4))    # 5
 ```
 
-`Callable[[int], int]` 表示：收一个 `int`，交回一个 `int`。更多写法在 [typing.md](typing.md) 的「函数与类对象」。
+`Callable[[int], int]` 表示：收一个 `int`，交回一个 `int`。
 
 一行就能写完的函数用 `lambda`。它是表达式，只能写一条，结果就是返回值。
 

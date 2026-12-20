@@ -14,7 +14,7 @@
 ```
 发布构建：
 index.js
-  → Metro 打成一份 JS bundle          见 metro.md
+  → Metro 打成一份 JS bundle
   → Hermes 把这份 bundle 编译成字节码（.hbc）
   → 字节码打进 App
 ```

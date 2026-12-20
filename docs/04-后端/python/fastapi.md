@@ -2,7 +2,7 @@
 
 FastAPI 读函数上的类型标注，把一次 HTTP 请求拆成参数，把返回值收成 JSON。校验用 Pydantic。这些标注同时生成 OpenAPI，浏览器打开 `/docs` 就能看和试。
 
-下面按 Python 3.12、Pydantic v2、FastAPI 0.115 及以后写。异步部分和 `asyncio.md` 是同一套规则。
+下面按 Python 3.12、Pydantic v2、FastAPI 0.115 及以后写。
 
 uvicorn 是 ASGI 服务器，用来跑 FastAPI、Starlette 这类应用，命令里的 `main:app` 表示「模块名:应用变量名」
 

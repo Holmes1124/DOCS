@@ -4,7 +4,7 @@ ORM 用 Python 类描述一张表，用一个实例描述一行。读写属性�
 
 改模型类只改代码里的描述。已经建好的表要靠迁移脚本才会变。
 
-下面按 SQLAlchemy 2.0、Alembic 1.16、Python 3.12 写。字段标注的习惯和 `pydantic.md` 一致。异步会话和 `fastapi.md`、`asyncio.md` 里的 `async def` 配合。
+下面按 SQLAlchemy 2.0、Alembic 1.16、Python 3.12 写。
 
 ## 三个对象
 
@@ -291,7 +291,7 @@ async with SessionFactory() as session:
 
 `add` 仍是同步的，它只改会话里的状态。`commit`、`get`、`scalars`、`execute`、`flush`、`rollback`、`refresh`、`delete` 在异步会话上要 `await`。`AsyncSession.delete` 会在级联时访问数据库，所以它也是协程。
 
-挂到 FastAPI 上时，一个请求一个会话。依赖的写法见 `fastapi.md`：
+挂到 FastAPI 上时，一个请求一个会话：
 
 ```python
 from typing import Annotated
@@ -325,7 +325,7 @@ async def read_user(
 
 ## 交给 Pydantic
 
-响应模型继续用 Pydantic。`from_attributes=True` 让 `model_validate` 去读 ORM 实例的属性。字段规则见 `pydantic.md`。
+响应模型继续用 Pydantic。`from_attributes=True` 让 `model_validate` 去读 ORM 实例的属性。
 
 ```python
 from pydantic import BaseModel, ConfigDict

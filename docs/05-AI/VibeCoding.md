@@ -28,7 +28,7 @@
 | 团队规则 | 团队控制台 | 团队里的所有人，优先级高于项目规则 |
 | AGENTS.md | 仓库根目录或子目录 | 纯 Markdown，没有下面这套 frontmatter。子目录里的只在碰这个目录时生效 |
 
-按需才加载的步骤说明书是 Skill，见 [Agent Skills](./AgentSkills)。Rules 是每次都在的约定，Skill 是对上了才读的流程。Rules 不影响 Tab 补全。
+按需才加载的步骤说明书是 Skill。Rules 是每次都在的约定，Skill 是对上了才读的流程。Rules 不影响 Tab 补全。
 
 ## 3. `.mdc` 怎么写
 
