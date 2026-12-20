@@ -30,5 +30,5 @@ npm run preview
 npm run release
 ```
 
-- 腾讯云：https://holmes1124.top/
+- 腾讯云：https://holmes1124.top/DOCS/
 - GitHub Pages：https://holmes1124.github.io/DOCS/

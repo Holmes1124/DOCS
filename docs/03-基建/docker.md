@@ -1,9 +1,5 @@
 # Docker
 
-Docker 是目前最主流的容器化技术。它把应用和它依赖的运行环境一起打包成一个标准件，让"在我电脑上能跑"这句话真正变得可靠。本教程面向零基础开发者，按**概念 → 安装 → 命令 → 构建镜像 → 编排服务 → 最佳实践**的顺序推进，每节都配有可直接复制执行的命令。
-
----
-
 ## 一、为什么需要 Docker
 
 在没有容器的时代，部署一个应用通常要面对这些问题：
@@ -25,7 +21,30 @@ Docker 的解决思路是：**把应用连同它的整个用户态环境一起�
 | 镜像体积 | GB 级                | MB 级                      |
 | 安全性   | 更强（硬件虚拟化）   | 依赖内核，需注意权限配置   |
 
-一句话总结：虚拟机虚拟化的是**硬件**，容器虚拟化的是**操作系统**。
+一句话总结：虚拟机是「一台假电脑里再跑一个系统」；容器是「还在原来这台电脑、原来这个内核上，只是把操作系统切成了几块互不可见的房间」。
+
+### 每个容器里有什么
+
+把容器想成一间独立房间：应用在里面看到的是一套完整的小环境，但这间房共用整栋楼的地基。每个容器里通常有这些东西：
+
+| 里面有什么         | 作用                                               |
+| ------------------ | -------------------------------------------------- |
+| 应用本身           | 例如 Flask、Nginx、Redis 进程                      |
+| 用户态文件         | 根文件系统、shell、`/etc` 配置、动态库、语言运行时 |
+| 独立视图           | 自己的进程列表、主机名、网络接口、挂载点           |
+| 启动命令和环境变量 | 容器一启动就跑什么、读哪些配置                     |
+
+每个容器里没有这些东西：
+
+| 里面没有什么                 | 实际由谁提供                                                                             |
+| ---------------------------- | ---------------------------------------------------------------------------------------- |
+| 自己的内核                   | 宿主机（Linux）内核；macOS / Windows 上则是 Docker Desktop 里那台轻量 Linux 虚拟机的内核 |
+| 虚拟 CPU、虚拟磁盘、虚拟网卡 | 直接使用宿主机硬件，由内核调度和隔离                                                     |
+| 完整的开机流程               | 没有 BIOS、没有独立 init 系统去“启动一台电脑”                                            |
+
+所以镜像名叫 `ubuntu`、`python:3.12`、`nginx:1.27`，并不表示容器里装了一台完整操作系统。这些镜像打包的是**用户态**：能让应用跑起来的文件和依赖。内核仍由外面提供。
+
+这也解释了容器为什么又小又快：启动时不必引导一套新系统，只要在现有内核上拉起进程。镜像里只带应用需要的用户态文件，体积通常是 MB 级。
 
 ---
 
@@ -53,89 +72,6 @@ Docker 借助 Linux 内核的三项能力实现隔离（了解即可，日常使
 1. **Namespaces**：让每个容器拥有独立的进程 ID、网络、挂载点、主机名视图，互不可见。
 2. **cgroups**：限制并统计资源用量，例如限定"某容器最多用 1 核 CPU、512 MB 内存"。
 3. **Union Filesystem**：把多个镜像层叠加成一个统一的文件系统视图，实现分层与缓存。
-
----
-
-## 三、安装 Docker
-
-### 3.1 Windows / macOS：Docker Desktop
-
-1. 到官网 `docker.com/products/docker-desktop` 下载安装包，双击安装后重启。
-2. 启动 Docker Desktop，等待左下角引擎状态变为绿色。
-3. 打开终端验证：
-
-```bash
-docker --version
-docker compose version
-docker run hello-world
-```
-
-看到 `Hello from Docker!` 即表示安装成功。
-
-从 Docker Desktop 4.101 起，Windows 与 Apple Silicon 机型可在 **Settings → General → Virtual Machine Options** 中选择新的虚拟化后端（Docker VMM），也可以继续使用 WSL 2、Hyper-V 或 Apple Virtualization framework。若发现容器文件读写很慢，优先把项目代码放到 WSL 文件系统内而不是 Windows 盘，这个改动带来的提速往往比切换后端更明显。
-
-**Linux 上不需要 Docker Desktop**，直接安装 Docker Engine 即可。
-
-### 3.2 Linux：Docker Engine（以 Ubuntu 为例）
-
-```bash
-# 1. 卸载可能冲突的旧版本
-sudo apt-get remove docker docker-engine containerd runc
-
-# 2. 添加 Docker 官方 GPG 密钥与软件源
-sudo install -m 0755 -d /etc/apt/keyrings
-curl -fsSL https://download.docker.com/linux/ubuntu/gpg \
-  | sudo tee /etc/apt/keyrings/docker.asc
-echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] \
-  https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo $VERSION_CODENAME) stable" \
-  | sudo tee /etc/apt/sources.list.d/docker.list
-
-# 3. 安装引擎与命令行组件
-sudo apt-get update
-sudo apt-get install -y docker-ce docker-ce-cli containerd.io \
-  docker-buildx-plugin docker-compose-plugin
-
-# 4. 验证
-sudo systemctl status docker
-sudo docker run hello-world
-```
-
-### 3.3 免 sudo 运行（推荐配置）
-
-每次都要加 `sudo` 很麻烦，把当前用户加入 `docker` 组：
-
-```bash
-sudo usermod -aG docker $USER
-newgrp docker          # 立即生效；或直接注销重新登录
-docker ps              # 不再报权限错误即成功
-```
-
-> 安全提示：`docker` 组成员等价于拥有 root 权限，共享 socket 的方式不要在多租户服务器上使用。
-
-### 3.4 配置镜像加速（国内网络环境）
-
-直接拉取 Docker Hub 常常超时，配置国内镜像加速器：
-
-```bash
-sudo mkdir -p /etc/docker
-sudo tee /etc/docker/daemon.json <<'EOF'
-{
-  "registry-mirrors": [
-    "https://docker.m.daocloud.io",
-    "https://your-id.mirror.aliyuncs.com"
-  ],
-  "log-driver": "json-file",
-  "log-opts": { "max-size": "50m", "max-file": "3" }
-}
-EOF
-sudo systemctl daemon-reload
-sudo systemctl restart docker
-docker info | grep -A 5 "Registry Mirrors"
-```
-
-阿里云、腾讯云、DaoCloud、南京大学等都提供公共加速地址，其中阿里云需要登录控制台获取个人专属前缀。同时把上面的日志轮转配置也加上，避免容器日志无限增长撑爆磁盘。
-
----
 
 ## 四、第一条命令：跑起一个现成镜像
 
@@ -483,7 +419,7 @@ Compose v2 已作为插件内置，命令是 `docker compose`（带空格），�
 ```yaml
 services:
   web:
-    build: .
+    build: . # 到当前目录找 Dockerfile，先 docker build 得到镜像，再用这个镜像启动 web 容器
     ports:
       - "5000:5000"
     environment:
@@ -514,6 +450,7 @@ services:
 
   cache:
     image: redis:7-alpine
+    # 在启动 Redis 容器时，指定容器里真正要跑的进程
     command: ["redis-server", "--appendonly", "yes"]
     volumes:
       - redis_data:/data
@@ -658,8 +595,6 @@ docker run -it --rm my-flask:1.0 sh # 覆盖 CMD 进入容器排查构建产物
 
 ---
 
-## 附：一页速记
-
 ```bash
 # 上手三连
 docker run -d -p 8080:80 --name web nginx:1.27
@@ -677,9 +612,3 @@ docker compose logs -f
 # 清理
 docker system df && docker system prune -af
 ```
-
-Docker 的学习曲线并不陡峭，真正的收益来自动手：把一个小项目容器化，再用 Compose 加上数据库跑通，你就已经掌握了日常开发中最常用的那 80% 能力。
-
----
-
-内容由 AI 生成

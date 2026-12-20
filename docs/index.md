@@ -29,7 +29,7 @@ features:
 
 这是个人研发知识库。每篇笔记都是 Markdown。改完先把 `main` `git push` 上去，再执行 `npm run release`，才会发布到 GitHub Pages 和 腾讯云服务器。
 
-- 腾讯云：https://holmes1124.top/
+- 腾讯云：https://holmes1124.top/DOCS/
 - GitHub Pages：https://holmes1124.github.io/DOCS/
 
 ## 本地预览

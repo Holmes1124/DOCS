@@ -33,9 +33,9 @@ jobs:
       - name: Build
         run: npm run build
         env:
-          DOCS_BASE: /
-      # cos-action 的 clean 用 remote_path 当列举前缀，写成 / 时删不掉根目录的旧对象。
-      # coscmd 会把 / 当成整个桶，--delete 只删本次构建里没有的文件。
+          DOCS_BASE: /DOCS/
+      # 产物上传到桶内 DOCS/，资源路径和 GitHub Pages 一样带 /DOCS/。
+      # --delete 只同步 DOCS/ 前缀。根目录旧站点文件由手动清理。
       - name: Upload to COS
         env:
           TENCENT_SECRET_ID: ${{ secrets.TENCENT_SECRET_ID }}
@@ -46,7 +46,7 @@ jobs:
           python3 -m pip install --user coscmd
           export PATH="$HOME/.local/bin:$PATH"
           coscmd config -a "$TENCENT_SECRET_ID" -s "$TENCENT_SECRET_KEY" -b "$COS_BUCKET" -r "$COS_REGION"
-          coscmd upload -r -s -y --delete docs/.vitepress/dist/ /
+          coscmd upload -r -s -y --delete docs/.vitepress/dist/ /DOCS/
 
   deploy-pages:
     runs-on: ubuntu-latest
