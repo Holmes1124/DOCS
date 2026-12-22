@@ -1,5 +1,5 @@
 ---
-layout: c
+layout: home
 
 hero:
   name: 知识体系
