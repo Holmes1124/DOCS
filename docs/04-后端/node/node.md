@@ -1,911 +1,298 @@
 # Node.js
 
-> 前提：JS/TS、前端工程化、用 Node 跑过构建。目标：把 Node 从构建工具变成可上线的 API 服务。
->
-> 本文按周给出 **可跟做的教程**（命令、代码、验收）。
+Node 用 V8 跑 JavaScript，再加上 `libuv` 做文件、网络、定时器这些系统调用。前端工程里它负责装依赖、跑构建；后端里它是一个**常驻进程**：打开端口，接请求，查库，把 JSON 写回去。
 
-## 总表
+浏览器里的语言还是那套 `async` / `await`。多出来的是进程、流、端口、信号、以及「一个进程同时伺候很多连接」。
 
-| 周期 | 重点 | 交付物 | 教程 |
-| --- | --- | --- | --- |
-| 1～2 周 | HTTP、Node 核心、异步 | 原生 Node API | 下文 §1 |
-| 3～4 周 | Express、REST、鉴权 | 带登录的任务 API | 下文 §2 |
-| 5～6 周 | 数据库、ORM、数据建模 | 博客后端 | 下文 §3 |
-| 7 周 | Redis、安全、文件上传 | 缓存与权限完善 | 下文 §4 |
-| 8 周 | 测试、日志、Git 规范 | 测试覆盖核心接口 | 下文 §5 |
-| 9～10 周 | Docker、CI/CD、上线 | 可访问的全栈项目 | 下文 §6 |
+## 一个 Node 服务内部
 
-一条仓库贯穿全程，不要每周新建玩具项目。
+业务代码不要和 `listen` 写在同一个文件里。测试时只拿组装好的应用，不开端口。
 
----
-
-## §1 第 1～2 周：原生 HTTP API
-
-### 1.0 本周要做成什么
-
-内存版「便签」API：不装 Express，只用不带框架的 `node:http`。
-
-| 方法 | 路径 | 行为 |
-| --- | --- | --- |
-| GET | `/health` | `{ ok: true }` |
-| GET | `/notes` | 列表 |
-| GET | `/notes/:id` | 单条 / 404 |
-| POST | `/notes` | body `{ title, body? }` → 201 |
-| DELETE | `/notes/:id` | 204 / 404 |
-
-### 1.1 初始化
-
-```bash
-mkdir notes-api && cd notes-api
-npm init -y
-npm pkg set type=module
-npm i -D typescript tsx @types/node
-npx tsc --init --rootDir src --outDir dist --module NodeNext --moduleResolution NodeNext --target ES2022 --strict --skipLibCheck
+```mermaid
+flowchart TB
+  main["main.ts<br/>读配置、listen、优雅退出"] --> app["app.ts<br/>挂中间件和路由"]
+  app --> mw["中间件<br/>日志、跨域、解析 body、鉴权"]
+  mw --> route["路由<br/>取参数、调业务"]
+  route --> svc["业务函数<br/>规则、事务"]
+  svc --> repo["数据访问<br/>ORM / SQL / Redis"]
 ```
 
-`package.json` scripts：
+## 关于js以外，转后端，要掌握的Node知识
 
-```json
-{
-  "scripts": {
-    "dev": "tsx watch src/main.ts",
-    "build": "tsc",
-    "start": "node dist/main.js"
+前端已经会的：语法、Promise、模块导入、npm、TypeScript。下面这些是服务端才天天碰到的。
+
+### 常驻进程、libuv 和线程池
+
+构建脚本跑完就退出。HTTP 服务在 `listen` 之后被事件循环挂住，有连接、有定时器、有未完成的 I/O，进程就继续活着。
+
+```ts
+import http from "node:http";
+
+const server = http.createServer((req, res) => {
+  res.writeHead(200, { "content-type": "application/json; charset=utf-8" });
+  res.end(JSON.stringify({ ok: true }));
+});
+
+server.listen(3000);
+```
+
+JavaScript 执行仍然是单线程。等磁盘、等网络的时候，主线程去处理别的请求，结果回来再继续。所以 Node 适合 **I/O 多、单次计算少** 的接口。高并发靠三层一起干活：
+
+- **JS 主线程**：执行 JS 代码，维护调用栈
+- **libuv 线程池**：默认 4 个线程，处理文件 I/O、DNS 查询、部分 `crypto`
+- **OS 内核**：用 epoll（Linux）、kqueue（macOS）或 IOCP（Windows）处理网络 I/O
+
+### Event Loop
+
+- 浏览器关注"渲染体验"，而 Node 关注"系统调度"
+- Node.js 的事件循环由底层的 C 语言库 libuv 驱动，它的结构比浏览器复杂得多，被明确划分为了 6 个阶段
+
+| 阶段  | 名称                  | 执行内容                                                             |
+| :---- | :-------------------- | :------------------------------------------------------------------- |
+| **1** | **timers**            | 执行到期的 `setTimeout` 和 `setInterval` 回调。                      |
+| **2** | **pending callbacks** | 执行上一轮延迟的系统回调（如 TCP 错误）。                            |
+| **3** | **idle, prepare**     | 仅供 libuv 内部使用，开发者无法干预。                                |
+| **4** | **poll**              | **核心阶段**。检索新的 I/O 事件，执行 I/O 回调（如 `fs.readFile`）。 |
+| **5** | **check**             | 执行 `setImmediate` 回调。                                           |
+| **6** | **close callbacks**   | 执行关闭事件回调（如 `socket.on('close')`）。                        |
+
+在 Node 中，每个阶段执行完毕后，都会立即清空两个队列：
+
+1. process.nextTick 队列：优先级最高，甚至高于 Promise
+2. Promise 微任务队列：then/catch/finally 等
+
+执行顺序总结：
+
+> 同步代码 → process.nextTick → Promise 微任务 → 下一个阶段...
+
+| 对比项           | 浏览器                         | Node.js                   |
+| :--------------- | :----------------------------- | :------------------------ |
+| **驱动核心**     | 浏览器引擎（V8 + Web APIs）    | **libuv** 库              |
+| **阶段划分**     | 简单（宏任务 → 微任务 → 渲染） | **6 个明确阶段**          |
+| **微任务时机**   | 每个**宏任务**执行完后         | 每个**阶段**执行完后      |
+| **nextTick**     | 无                             | 有，**优先级最高**        |
+| **setImmediate** | 无                             | 有，在 **check 阶段**执行 |
+| **渲染**         | 有渲染阶段                     | 无渲染                    |
+
+- 经典陷阱：setTimeout vs setImmediate:
+  - 在主模块顶层调用时，setTimeout(fn, 0) 和 setImmediate(fn) 的顺序是不确定的，因为 setTimeout 的 0ms 会被内部强制转为 1ms，谁先执行取决于系统当时的性能
+  - 但在 I/O 回调中，顺序是固定的：immediate → timeout; fs.readFile 的回调在 poll 阶段执行。poll 阶段的下一个阶段就是 check（执行 setImmediate），而 setTimeout 要等到下一轮的 timers 阶段
+
+### 热路径别堵住事件循环
+
+热路径里这些会卡住整个进程，所有连接一起停：
+
+- `readFileSync`、`crypto.pbkdf2Sync` 这类 `Sync` API
+- 很大的 `JSON.parse`、同步加密、图片处理
+- 没有超时的下游请求，把事件循环上的工作堆满
+
+线程池被占满时，看起来像「异步」的 `fs`、`dns.lookup` 也会排队。需要更多线程时设 `UV_THREADPOOL_SIZE`，CPU 重活放到 `worker_threads`。
+
+想用满多核，开多个进程：`cluster`、容器副本，或进程管理器。每个进程有自己的内存。
+
+### HTTP：请求和响应都是流
+
+`req` 是可读流，`res` 是可写流。JSON body 要自己把字节拼起来再 `JSON.parse`。框架里的 `express.json()` 做的就是这件事。
+
+```ts
+import type { IncomingMessage } from "node:http";
+
+export async function readJson(req: IncomingMessage): Promise<unknown> {
+  const chunks: Buffer[] = [];
+  for await (const chunk of req) {
+    chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
   }
+  const raw = Buffer.concat(chunks).toString("utf8");
+  return raw ? JSON.parse(raw) : null;
 }
 ```
 
-### 1.2 工具：读 body、写 JSON、错误类型
+几条硬习惯：
 
-`src/lib/http.ts`：
+- 限制 body 大小，避免一条请求把内存打满
+- `JSON.parse` 失败回 400，不要让它变成进程级异常
+- 每个请求都要走到 `res.end()`，漏掉客户端会一直挂着
+- 状态码表示结果：200 / 201 成功，400 参数错，401 未登录，403 没权限，404 没有，500 服务器出错
+
+Node 18 之后全局有 `fetch`。服务端调下游也用它，并带上超时：
 
 ```ts
-import type { IncomingMessage, ServerResponse } from 'node:http'
-import { randomUUID } from 'node:crypto'
+const res = await fetch("https://example.com/pay", {
+  method: "POST",
+  headers: { "content-type": "application/json" },
+  body: JSON.stringify({ orderId }),
+  signal: AbortSignal.timeout(3000),
+});
+```
 
+没有超时的 `await fetch`，下游一慢，本服务的连接和内存一起涨。
+
+### Buffer 和 Stream
+
+`Buffer` 是原始字节。文件、TCP、上传上来的内容，进来时都还不是字符串。
+
+```ts
+import { Buffer } from "node:buffer";
+
+Buffer.from("你好", "utf8");
+Buffer.byteLength("你好", "utf8"); // 6
+```
+
+大文件用流，边读边写，内存里只留一小块：
+
+```ts
+import { createReadStream } from "node:fs";
+import type { ServerResponse } from "node:http";
+
+export function sendFile(res: ServerResponse, filePath: string) {
+  res.writeHead(200, { "content-type": "application/octet-stream" });
+  createReadStream(filePath).pipe(res);
+}
+```
+
+可写端消化不过来时，可读端要停下来等，这叫背压。`pipe` 会处理背压。自己在循环里 `write` 时，要看返回值，返回 `false` 就等 `drain`。
+
+上传、下载、日志切割、压缩，都走 Stream。把整个文件 `readFile` 进内存，只适合很小的配置文件。
+
+### 进程、环境变量、信号
+
+`process` 代表当前这个 Node 进程。
+
+```ts
+const port = Number(process.env.PORT ?? 3000);
+const isProd = process.env.NODE_ENV === "production";
+
+console.log(process.argv); // 命令行参数
+console.log(process.pid);
+console.log(process.cwd()); // 启动时的工作目录，不等于源码目录
+```
+
+配置放环境变量。本地可以用 `.env`，文件本身不进 Git。仓库里留一份 `.env.example`，只写键名和说明。
+
+编排系统停容器时先发 `SIGTERM`，让进程把已接的请求做完再退出。终端里 Ctrl+C 发的是 `SIGINT`。
+
+```ts
+function shutdown(signal: string) {
+  console.info("shutdown", signal);
+  server.close(() => process.exit(0));
+  setTimeout(() => process.exit(1), 10_000).unref();
+}
+
+process.on("SIGTERM", () => shutdown("SIGTERM"));
+process.on("SIGINT", () => shutdown("SIGINT"));
+```
+
+`server.close()` 停止接新连接，等现有连接结束。超时后强制退出，避免卡死。关进程前断开数据库连接池和 Redis。
+
+Docker 里启动命令写成 `node dist/main.js`。PID 1 如果是 `npm start`，信号常常传不进真正的 Node 进程，优雅退出就失效。
+
+未捕获的异常和未处理的 Promise 拒绝，默认会让进程退出。每个请求自己 `try/catch`，未知错误记日志、回 500，响应里不带 `stack`。
+
+### 模块：ESM 和 CommonJS
+
+新项目用 ESM。`package.json` 写 `"type": "module"`，源码用 `import` / `export`。
+
+|              | ESM                                     | CommonJS                       |
+| ------------ | --------------------------------------- | ------------------------------ |
+| 语法         | `import` / `export`                     | `require` / `module.exports`   |
+| 文件         | `.js`（且 `"type": "module"`）或 `.mjs` | `.cjs`，或未声明 type 的 `.js` |
+| 当前文件路径 | `import.meta.url`                       | `__dirname`、`__filename`      |
+| 加载         | 静态分析，可 `await import()`           | 运行时同步加载                 |
+
+ESM 里没有 `__dirname`，这样取：
+
+```ts
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const dir = dirname(fileURLToPath(import.meta.url));
+const configPath = join(dir, "config.json");
+```
+
+内置模块写成 `node:http`、`node:fs/promises`、`node:crypto`，和 npm 包区分开。
+
+TypeScript 编译成 ESM 时，相对导入按编译后的扩展名写 `./app.js`。若直接 `node app.ts`，导入写 `./app.ts`。`tsconfig` 里 `module` 和 `moduleResolution` 用 `NodeNext`。
+
+Node 22 起，部分 ESM 可以被 `require()`。新代码继续用 `import` 即可。
+
+### 文件系统和路径
+
+```ts
+import { readFile, writeFile, mkdir } from "node:fs/promises";
+import path from "node:path";
+
+const file = path.join("data", "notes.json");
+await mkdir("data", { recursive: true });
+await writeFile(file, JSON.stringify({ items: [] }));
+const text = await readFile(file, "utf8");
+```
+
+路径用 `path.join`，按当前系统选分隔符。用户传来的文件名要先消毒：只取 `path.basename`，拒绝 `..`，否则可以读到上传目录以外的文件。
+
+`process.cwd()` 是谁在哪个目录启动的进程。定位项目里的文件，用模块自己的目录，或者启动时传入的绝对路径。
+
+### 错误、超时、取消
+
+请求处理函数里的错误要收口到一个地方，统一变成状态码和 JSON。
+
+```ts
 export class HttpError extends Error {
   constructor(
     public status: number,
     public code: string,
     message: string,
   ) {
-    super(message)
-  }
-}
-
-export function requestId(req: IncomingMessage): string {
-  const fromHeader = req.headers['x-request-id']
-  return typeof fromHeader === 'string' && fromHeader ? fromHeader : randomUUID()
-}
-
-export function sendJson(
-  res: ServerResponse,
-  status: number,
-  data: unknown,
-  headers?: Record<string, string>,
-): void {
-  const body = JSON.stringify(data)
-  res.writeHead(status, {
-    'content-type': 'application/json; charset=utf-8',
-    ...headers,
-  })
-  res.end(body)
-}
-
-export function sendError(res: ServerResponse, err: unknown, rid: string): void {
-  if (err instanceof HttpError) {
-    sendJson(res, err.status, {
-      error: { code: err.code, message: err.message },
-      requestId: rid,
-    })
-    return
-  }
-  console.error({ requestId: rid, err })
-  sendJson(res, 500, {
-    error: { code: 'INTERNAL', message: 'internal error' },
-    requestId: rid,
-  })
-}
-
-export async function readJson<T>(req: IncomingMessage): Promise<T> {
-  const chunks: Buffer[] = []
-  for await (const chunk of req) {
-    chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk))
-  }
-  const raw = Buffer.concat(chunks).toString('utf8')
-  if (!raw) throw new HttpError(400, 'EMPTY_BODY', 'body required')
-  try {
-    return JSON.parse(raw) as T
-  } catch {
-    throw new HttpError(400, 'INVALID_JSON', 'invalid json')
+    super(message);
   }
 }
 ```
 
-要点：`req` 是异步可迭代的 Readable；非法 JSON 要变成 400，不要丢给进程级异常。
+业务里 `throw new HttpError(404, 'NOT_FOUND', 'note not found')`。最外层认出它就按 `status` 返回；认不出的记日志并回 500。
 
-### 1.3 内存仓储
+三件一起做：
 
-`src/notes/store.ts`：
+1. 入参校验失败 → 400
+2. 下游调用带超时和 `AbortSignal`
+3. 进程级只做日志，不把异常细节回给客户端
 
-```ts
-import { randomUUID } from 'node:crypto'
-import { HttpError } from '../lib/http.js'
+Express 5 会把 async 处理函数里 reject 的 Promise 交给错误中间件。更早的代码要自己 `catch` 再 `next(err)`。
 
-export type Note = {
-  id: string
-  title: string
-  body: string
-  createdAt: string
-}
+### 内存里的状态留不住
 
-const notes = new Map<string, Note>()
+一个进程里的 `Map`、全局变量，重启就没，多开几个副本也互不可见。
 
-export function listNotes(): Note[] {
-  return [...notes.values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-}
+| 数据                             | 放哪                             |
+| -------------------------------- | -------------------------------- |
+| 要持久、要查询、要事务           | PostgreSQL / MySQL               |
+| 缓存、验证码、限流计数、分布式锁 | Redis                            |
+| 登录会话（多实例）               | Redis，或改成无状态 JWT          |
+| 用户上传的文件                   | 对象存储；本地磁盘只适合单机练习 |
+| 耗时任务：发信、导出、转码       | 队列，接口先返回「已受理」       |
 
-export function getNote(id: string): Note {
-  const n = notes.get(id)
-  if (!n) throw new HttpError(404, 'NOT_FOUND', 'note not found')
-  return n
-}
+数据库用连接池。副本数乘以每个进程的池大小，不要超过数据库允许的连接数。
 
-export function createNote(input: { title: string; body?: string }): Note {
-  const title = input.title?.trim()
-  if (!title) throw new HttpError(400, 'VALIDATION', 'title required')
-  const note: Note = {
-    id: randomUUID(),
-    title,
-    body: input.body?.trim() ?? '',
-    createdAt: new Date().toISOString(),
-  }
-  notes.set(note.id, note)
-  return note
-}
+### 后端安全底线
 
-export function deleteNote(id: string): void {
-  if (!notes.delete(id)) throw new HttpError(404, 'NOT_FOUND', 'note not found')
-}
-```
+客户端传来的任何字段都不可信，包括「前端已经校验过」的。
 
-ESM + TS：本地导入写 `../lib/http.js`（指向编译后扩展名）。
+- SQL 用参数化查询或 ORM，字符串拼接会注入
+- 密码只存哈希，常用 `bcrypt` / `argon2`
+- 鉴权放服务端：没带凭证 401，带了但不是自己的资源 403
+- 密钥只放环境变量和密钥管理，不进仓库、不进前端包、不进日志
+- 登录接口做限流；响应加安全头
+- CORS 白名单写具体前端域名，生产环境不用 `*` 配凭证
+- 上传校验类型和大小，文件名自己生成
 
-### 1.4 路由与启动
+HTTPS 通常在 Nginx 或负载均衡上终止。Node 进程听内网端口即可。
 
-`src/app.ts`（不 listen，方便以后单测）：
+## 常见的Node框架
 
-```ts
-import type { IncomingMessage, ServerResponse } from 'node:http'
-import {
-  HttpError,
-  readJson,
-  requestId,
-  sendError,
-  sendJson,
-} from './lib/http.js'
-import * as store from './notes/store.js'
-
-export async function handler(req: IncomingMessage, res: ServerResponse): Promise<void> {
-  const rid = requestId(req)
-  res.setHeader('x-request-id', rid)
-
-  try {
-    const url = new URL(req.url ?? '/', 'http://localhost')
-    const { pathname } = url
-    const method = req.method ?? 'GET'
-
-    if (method === 'GET' && pathname === '/health') {
-      sendJson(res, 200, { ok: true })
-      return
-    }
-
-    if (method === 'GET' && pathname === '/notes') {
-      sendJson(res, 200, { items: store.listNotes() })
-      return
-    }
-
-    const noteMatch = pathname.match(/^\/notes\/([^/]+)$/)
-    if (noteMatch) {
-      const id = decodeURIComponent(noteMatch[1]!)
-      if (method === 'GET') {
-        sendJson(res, 200, store.getNote(id))
-        return
-      }
-      if (method === 'DELETE') {
-        store.deleteNote(id)
-        res.writeHead(204)
-        res.end()
-        return
-      }
-    }
-
-    if (method === 'POST' && pathname === '/notes') {
-      // req（IncomingMessage）是一个 Readable 流，它实现了异步可迭代协议
-      const body = await readJson<{ title: string; body?: string }>(req)
-      const note = store.createNote(body)
-      sendJson(res, 201, note)
-      return
-    }
-
-    throw new HttpError(404, 'NOT_FOUND', 'route not found')
-  } catch (err) {
-    sendError(res, err, rid)
-  }
-}
-```
-
-`src/main.ts`：
-
-```ts
-import http from 'node:http'
-import { handler } from './app.js'
-
-const port = Number(process.env.PORT ?? 3000)
-const server = http.createServer((req, res) => {
-  void handler(req, res)
-})
-
-server.listen(port, () => {
-  console.info(`listening on http://localhost:${port}`)
-})
-
-function shutdown(signal: string) {
-  console.info('shutdown', signal)
-  server.close(() => process.exit(0)) // 正常退出
-  setTimeout(() => process.exit(1), 10_000).unref() // 异常/强制退出
-}
-
-// SIGTERM（signal terminate）是操作系统发给进程的
-process.on('SIGTERM', () => shutdown('SIGTERM'))
-// SIGINT（signal interrupt）是「中断」信号，终端里按 Ctrl+C 时发给前台进程
-process.on('SIGINT', () => shutdown('SIGINT'))
-```
-
-### 1.5 跑起来自测
-
-```bash
-npm run dev
-curl -s localhost:3000/health
-curl -s -X POST localhost:3000/notes -H 'content-type: application/json' -d '{"title":"hi"}'
-curl -s localhost:3000/notes
-```
-
-### 1.6 本周必懂（读完对照代码）
-
-| 概念 | 含义 |
-| --- | --- |
-| 常驻进程 | `listen` 挂住事件循环；构建脚本没有这一步 |
-| `req`/`res` | Readable / Writable；body 要自己拼 |
-| 错误边界 | 业务用 `HttpError`；未知错误 500 + 日志，别把 stack 回给客户端 |
-| 优雅退出 | `SIGTERM` → `server.close()`；Docker/K8s 靠这个排空 |
-
-同步重 CPU、无超时的下游 await，会拖死整进程——后面接 DB 时再强化。
-
-**本周完成标志**：上面验收表全勾；仓库可进 Git，作为后续周的起点。
-
----
-
-## §2 第 3～4 周：Express + 登录任务 API
-
-### 2.0 交付物
-
-| 能力 | 说明 |
-| --- | --- |
-| 注册 / 登录 | 密码 `bcrypt` 哈希；登录发 JWT |
-| `Authorization: Bearer` | 中间件校验；未登录 401 |
-| `/tasks` CRUD | 只能操作自己的任务 |
-| Zod 校验 | 非法 body → 400 |
-| CORS | 能对上你的前端 Vite 端口 |
-
-### 2.1 从原生迁到 Express 的改法
-
-1. `npm i express zod bcryptjsonwebtoken cors`（及对应 `@types/*`）
-2. 用 `express.json()` 替换手写 `readJson`
-3. `app.ts` 改为 `Router`；`main.ts` 仍负责 `listen` + shutdown
-4. 内存 `Map` 可暂时保留，第 5 周再换 DB
-
-按本节目标做完后，用前端或 REST Client 跑通：注册 → 登录拿 token → CRUD 任务 → 无 token 被拒。
-
----
-
-## §3 第 5～6 周：Postgres + ORM → 博客后端
-
-### 3.0 交付物
-
-把「任务 API」演进（或新建同仓模块）为博客：
-
-- `User` / `Post`（可选 `Comment`）
-- 注册登录沿用 JWT
-- 文章：作者可写改删；列表/详情公开或按你的产品决定
-- Prisma（或 Drizzle）+ 迁移；连接池由 ORM 管理
-
-下面用 **Prisma + PostgreSQL** 演示；Drizzle 等价替换即可。
-
-### 3.1 起数据库
-
-```bash
-docker run -d --name blog-pg \
-  -e POSTGRES_PASSWORD=postgres \
-  -e POSTGRES_DB=blog \
-  -p 5432:5432 \
-  postgres:16
-```
-
-`.env`（勿提交）：
-
-```env
-DATABASE_URL=postgresql://postgres:postgres@localhost:5432/blog
-JWT_SECRET=dev-only-change-me
-PORT=3000
-```
-
-`.env.example` 提交空值模板。
-
-### 3.2 安装 Prisma
-
-```bash
-npm i @prisma/client
-npm i -D prisma
-npx prisma init
-```
-
-`prisma/schema.prisma`：
-
-```prisma
-generator client {
-  provider = "prisma-client-js"
-}
-
-datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
-}
-
-model User {
-  id           String   @id @default(cuid())
-  email        String   @unique
-  passwordHash String
-  name         String?
-  posts        Post[]
-  createdAt    DateTime @default(now())
-}
-
-model Post {
-  id        String   @id @default(cuid())
-  title     String
-  slug      String   @unique
-  content   String
-  published Boolean  @default(false)
-  authorId  String
-  author    User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@index([authorId])
-}
-```
-
-```bash
-npx prisma migrate dev --name init
-npx prisma generate
-```
-
-### 3.3 Prisma Client 单例
-
-`src/db.ts`：
-
-```ts
-import { PrismaClient } from '@prisma/client'
-
-export const prisma = new PrismaClient({
-  log: process.env.NODE_ENV === 'development' ? ['error', 'warn'] : ['error'],
-})
-```
-
-开发热重载时注意别创建多个 client（tsx watch 通常可接受；若遇连接打满，用 globalThis 缓存单例——Prisma 文档有标准写法）。
-
-关闭时在 `shutdown` 里 `await prisma.$disconnect()`。
-
-### 3.4 文章路由要点（Express 伪代码级完整示例）
-
-`src/routes/posts.ts`：
-
-```ts
-import { Router } from 'express'
-import { z } from 'zod'
-import { prisma } from '../db.js'
-import { requireAuth, type AuthedRequest } from '../middleware/auth.js'
-import { HttpError } from '../lib/http.js'
-
-export const postsRouter = Router()
-
-const createSchema = z.object({
-  title: z.string().min(1).max(200),
-  content: z.string().min(1),
-  published: z.boolean().optional(),
-  slug: z
-    .string()
-    .min(1)
-    .max(200)
-    .regex(/^[a-z0-9-]+$/),
-})
-
-postsRouter.get('/', async (_req, res, next) => {
-  try {
-    const items = await prisma.post.findMany({
-      where: { published: true },
-      orderBy: { createdAt: 'desc' },
-      select: {
-        id: true,
-        title: true,
-        slug: true,
-        createdAt: true,
-        author: { select: { id: true, name: true } },
-      },
-    })
-    res.json({ items })
-  } catch (e) {
-    next(e)
-  }
-})
-
-postsRouter.get('/:slug', async (req, res, next) => {
-  try {
-    const post = await prisma.post.findUnique({
-      where: { slug: req.params.slug },
-      include: { author: { select: { id: true, name: true, email: true } } },
-    })
-    if (!post || !post.published) throw new HttpError(404, 'NOT_FOUND', 'post not found')
-    res.json(post)
-  } catch (e) {
-    next(e)
-  }
-})
-
-postsRouter.post('/', requireAuth, async (req, res, next) => {
-  try {
-    const userId = (req as AuthedRequest).userId
-    const data = createSchema.parse(req.body)
-    const post = await prisma.post.create({
-      data: { ...data, authorId: userId },
-    })
-    res.status(201).json(post)
-  } catch (e) {
-    next(e)
-  }
-})
-
-postsRouter.delete('/:id', requireAuth, async (req, res, next) => {
-  try {
-    const userId = (req as AuthedRequest).userId
-    const post = await prisma.post.findUnique({ where: { id: req.params.id } })
-    if (!post) throw new HttpError(404, 'NOT_FOUND', 'post not found')
-    if (post.authorId !== userId) throw new HttpError(403, 'FORBIDDEN', 'not your post')
-    await prisma.post.delete({ where: { id: post.id } })
-    res.status(204).end()
-  } catch (e) {
-    next(e)
-  }
-})
-```
-
-用户注册时把密码写成 `passwordHash`（`bcrypt.hash`），逻辑与第 3～4 周任务 API 相同，只是表换成 Prisma。
-
-### 3.5 事务示例
-
-删用户并级联已在 schema `onDelete: Cascade`；若要多表手写：
-
-```ts
-await prisma.$transaction(async (tx) => {
-  await tx.comment.deleteMany({ where: { postId } })
-  await tx.post.delete({ where: { id: postId } })
-})
-```
-
-### 3.6 避坑
-
-| 坑 | 处理 |
-| --- | --- |
-| N+1 | `include` / `select` 一次取齐，别循环 `findUnique` |
-| 泄漏连接 | 进程退出 ` $disconnect`；热重载用单例 |
-| 迁移 | 只走 `migrate`；生产用 `prisma migrate deploy` |
-| 密码进 JSON | `select` 永远排除 `passwordHash` |
-
-**本周完成标志**：公开列表 + 登录发文 + 只能删自己的文章；`prisma migrate` 可在空库重放。
-
----
-
-## §4 第 7 周：Redis、安全、上传
-
-### 4.0 交付物
-
-- 文章详情 Redis 缓存；更新/删除时删 key  
-- 管理端或 `role` 字段；非作者且非管理员不能改  
-- 封面图上传（本周可先落本地 `uploads/` + 静态托管）  
-- Helmet + 登录限流  
-
-### 4.1 Redis
-
-```bash
-docker run -d --name blog-redis -p 6379:6379 redis:7
-npm i ioredis
-```
-
-`src/redis.ts`：
-
-```ts
-import Redis from 'ioredis'
-
-export const redis = new Redis(process.env.REDIS_URL ?? 'redis://127.0.0.1:6379')
-
-export async function cacheGet<T>(key: string): Promise<T | null> {
-  const raw = await redis.get(key)
-  return raw ? (JSON.parse(raw) as T) : null
-}
-
-export async function cacheSet(key: string, value: unknown, ttlSec = 60): Promise<void> {
-  await redis.set(key, JSON.stringify(value), 'EX', ttlSec)
-}
-
-export async function cacheDel(...keys: string[]): Promise<void> {
-  if (keys.length) await redis.del(...keys)
-}
-```
-
-详情路由：
-
-```ts
-const key = `post:slug:${slug}`
-const cached = await cacheGet<Post>(key)
-if (cached) return res.json(cached)
-
-const post = await prisma.post.findUnique({ where: { slug } /* ... */ })
-if (!post?.published) throw new HttpError(404, 'NOT_FOUND', 'post not found')
-await cacheSet(key, post, 60)
-res.json(post)
-```
-
-更新/删除后：`await cacheDel(`post:slug:${post.slug}`)`。
-
-shutdown：`redis.disconnect()`。
-
-### 4.2 角色
-
-Schema 加 `role String @default("USER")` // USER | ADMIN，再 migrate。鉴权后：
-
-```ts
-if (post.authorId !== userId && req.userRole !== 'ADMIN') {
-  throw new HttpError(403, 'FORBIDDEN', 'forbidden')
-}
-```
-
-### 4.3 上传（本地版，上线再换 OSS）
-
-```bash
-npm i multer
-npm i -D @types/multer
-mkdir -p uploads
-```
-
-```ts
-import multer from 'multer'
-import path from 'node:path'
-import { randomUUID } from 'node:crypto'
-
-const storage = multer.diskStorage({
-  destination: 'uploads/',
-  filename: (_req, file, cb) => {
-    const ext = path.extname(file.originalname).toLowerCase()
-    cb(null, `${randomUUID()}${ext}`)
-  },
-})
-
-export const uploadImage = multer({
-  storage,
-  limits: { fileSize: 2 * 1024 * 1024 },
-  fileFilter: (_req, file, cb) => {
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.mimetype)) {
-      cb(new Error('only jpeg/png/webp'))
-      return
-    }
-    cb(null, true)
-  },
-}).single('file')
-```
-
-```ts
-app.use('/uploads', express.static('uploads'))
-app.post('/posts/:id/cover', requireAuth, uploadImage, async (req, res, next) => {
-  try {
-    if (!req.file) throw new HttpError(400, 'VALIDATION', 'file required')
-    // 校验作者后：prisma.post.update({ data: { coverUrl: `/uploads/${req.file.filename}` } })
-    res.json({ coverUrl: `/uploads/${req.file.filename}` })
-  } catch (e) {
-    next(e)
-  }
-})
-```
-
-容器里 `uploads/` 要挂 volume；生产改为 S3/OSS 预签名直传。
-
-### 4.4 安全加固
-
-```bash
-npm i helmet express-rate-limit
-```
-
-```ts
-import helmet from 'helmet'
-import rateLimit from 'express-rate-limit'
-
-app.use(helmet())
-app.use(
-  '/auth/login',
-  rateLimit({ windowMs: 60_000, max: 20, standardHeaders: true, legacyHeaders: false }),
-)
-```
-
-生产错误中间件：`NODE_ENV === 'production'` 时不把 `err.stack` 返回客户端。
-
-**本周完成标志**：改文章后详情缓存会变；越权 403；能上传封面并在 GET 里看到 URL。
-
----
-
-## §5 第 8 周：测试与日志
-
-### 5.0 交付物
-
-- 集成测：注册、登录、发文、越权、校验失败  
-- 结构化日志 + `requestId`  
-- CI 跑 `lint` + `test`（Git 规范按你现有前端约定即可）  
-
-### 5.1 测试工具
-
-```bash
-npm i -D vitest supertest @types/supertest
-```
-
-`package.json`：
-
-```json
-{
-  "scripts": {
-    "test": "vitest run",
-    "test:watch": "vitest"
-  }
-}
-```
-
-导出不 listen 的 `app`（Express 实例）。`main.ts` 才 `listen`。
-
-`src/app.test.ts` 示意：
-
-```ts
-import request from 'supertest'
-import { describe, it, expect, beforeAll } from 'vitest'
-import { app } from './app.js'
-import { prisma } from './db.js'
-
-describe('auth + posts', () => {
-  const email = `u_${Date.now()}@test.com`
-  const password = 'Password1!'
-  let token = ''
-
-  beforeAll(async () => {
-    // 可用独立 TEST_DATABASE_URL；或每测前清理
-  })
-
-  it('registers and logs in', async () => {
-    await request(app).post('/auth/register').send({ email, password }).expect(201)
-    const res = await request(app).post('/auth/login').send({ email, password }).expect(200)
-    token = res.body.token
-    expect(token).toBeTruthy()
-  })
-
-  it('creates post when authed', async () => {
-    const res = await request(app)
-      .post('/posts')
-      .set('Authorization', `Bearer ${token}`)
-      .send({
-        title: 'Hello',
-        slug: `hello-${Date.now()}`,
-        content: 'world',
-        published: true,
-      })
-      .expect(201)
-    expect(res.body.title).toBe('Hello')
-  })
-
-  it('rejects unauthenticated create', async () => {
-    await request(app)
-      .post('/posts')
-      .send({ title: 'x', slug: 'x', content: 'y' })
-      .expect(401)
-  })
-})
-```
-
-测完 `await prisma.$disconnect()`（在 `afterAll`）。CI 里先起 Postgres 再 `prisma migrate deploy` 再 `npm test`。
-
-### 5.2 请求日志中间件
-
-```ts
-import type { Request, Response, NextFunction } from 'express'
-import { randomUUID } from 'node:crypto'
-
-export function requestLog(req: Request, res: Response, next: NextFunction) {
-  const requestId =
-    typeof req.headers['x-request-id'] === 'string'
-      ? req.headers['x-request-id']
-      : randomUUID()
-  res.setHeader('x-request-id', requestId)
-  const start = Date.now()
-  res.on('finish', () => {
-    console.log(
-      JSON.stringify({
-        level: 'info',
-        requestId,
-        method: req.method,
-        path: req.path,
-        status: res.statusCode,
-        ms: Date.now() - start,
-      }),
-    )
-  })
-  next()
-}
-```
-
-禁止 log `authorization`、密码、cookie 全文。
-
-**本周完成标志**：`npm test` 绿；故意改坏越权逻辑时测试会红。
-
----
-
-## §6 第 9～10 周：Docker、CI、上线
-
-### 6.0 交付物
-
-- `docker compose up` 起 api + postgres + redis（+ 前端可选）  
-- CI：测试 → 构建镜像 → 部署到你的机器/平台  
-- 公网或局域网可访问；README 写清 env  
-
-### 6.1 Dockerfile
-
-```dockerfile
-FROM node:22-bookworm-slim AS build
-WORKDIR /app
-COPY package.json package-lock.json ./
-RUN npm ci
-COPY prisma ./prisma
-COPY . .
-RUN npx prisma generate && npm run build
-
-FROM node:22-bookworm-slim
-WORKDIR /app
-ENV NODE_ENV=production
-RUN useradd -r -u 1001 nodeapp
-COPY package.json package-lock.json ./
-RUN npm ci --omit=dev && npm cache clean --force
-COPY --from=build /app/dist ./dist
-COPY --from=build /app/node_modules/.prisma ./node_modules/.prisma
-COPY --from=build /app/node_modules/@prisma ./node_modules/@prisma
-COPY prisma ./prisma
-USER nodeapp
-EXPOSE 3000
-CMD ["node", "dist/main.js"]
-```
-
-**PID 1 必须是 `node`**，不要用 `npm start`，否则 SIGTERM 常常进不了进程，优雅退出失效。
-
-### 6.2 compose
-
-`docker-compose.yml`：
-
-```yaml
-services:
-  db:
-    image: postgres:16
-    environment:
-      POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: blog
-    volumes:
-      - pgdata:/var/lib/postgresql/data
-    ports:
-      - '5432:5432'
-
-  redis:
-    image: redis:7
-    ports:
-      - '6379:6379'
-
-  api:
-    build: .
-    environment:
-      DATABASE_URL: postgresql://postgres:postgres@db:5432/blog
-      REDIS_URL: redis://redis:6379
-      JWT_SECRET: change-me-in-real-deploy
-      PORT: '3000'
-      NODE_ENV: production
-    ports:
-      - '3000:3000'
-    depends_on:
-      - db
-      - redis
-    # 入口可先：sh -c "npx prisma migrate deploy && node dist/main.js"
-    # 若用上面 CMD，另做 migrate job / 改 entrypoint
-
-volumes:
-  pgdata:
-```
-
-本地验证：
-
-```bash
-docker compose up --build
-curl -s localhost:3000/health
-```
-
-加 `/ready`：里面对 `prisma.$queryRaw` / `redis.ping`；编排用 ready 探活，liveness 仍用轻量 `/health`。
-
-### 6.3 CI 草图（GitHub Actions）
-
-```yaml
-name: api
-on:
-  push:
-    branches: [main]
-jobs:
-  test:
-    runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: blog
-        ports: ['5432:5432']
-      redis:
-        image: redis:7
-        ports: ['6379:6379']
-    env:
-      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/blog
-      REDIS_URL: redis://localhost:6379
-      JWT_SECRET: ci-secret
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: npm
-      - run: npm ci
-      - run: npx prisma migrate deploy
-      - run: npm test
-      - run: npm run build
-```
-
-部署步按你现有前端发布习惯接：SSH + compose pull、或容器平台。密钥用 Actions secrets。
-
-### 6.4 上线检查清单
-
-- [ ] `JWT_SECRET` / DB 密码不是仓库里的默认值  
-- [ ] CORS `origin` 指向真实前端域  
-- [ ] 上传目录有 volume 或已改 OSS  
-- [ ] 滚动重启时进程能吃到 SIGTERM  
-- [ ] `replicas × pool` 不会打满 Postgres  
-- [ ] README：env 表、migrate、compose、健康检查 URL  
-
-**全程完成标志**：浏览器打开你的前端，能注册登录、读写文章；API 在独立域名或路径下稳定服务。
-
----
-
-## 附录：速查
-
-| 场景 | 做法 |
-| --- | --- |
-| 堵事件循环 | 热路径禁 Sync |
-| 池子 / Redis | 退出时 disconnect；多实例不进进程内存会话 |
-| 发布卡死 | PID 1 = `node`；SIGTERM；ready ≠ live |
-| SQL 注入 | Prisma / 参数化 |
-| 模块路径 | TS 相对导入带 `.js` |
+| 框架        | 模型                              | 适合                                |
+| ----------- | --------------------------------- | ----------------------------------- |
+| `node:http` | 自己解析路径和 body               | 理解底层；极小的内部探针            |
+| Express     | `req` / `res` + 中间件链          | 存量项目、教程和中间件最多          |
+| Koa         | 洋葱模型，中间件是 async 函数     | 喜欢自己组装的小服务                |
+| Fastify     | 路由带 JSON Schema，插件封装      | 要校验、要吞吐的 JSON API           |
+| Hono        | Web 标准的 `Request` / `Response` | 同一套代码跑 Node、边缘、Serverless |
+| NestJS      | 模块、装饰器、依赖注入            | 多人长期维护的中大型后端            |
+| AdonisJS    | 约定式全栈，自带 ORM、校验、鉴权  | 想要接近 Laravel 的完整套件         |
