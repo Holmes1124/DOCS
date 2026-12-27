@@ -2,6 +2,91 @@
 
 > 面向前端开发者的 Next.js 核心原理剖析。围绕"一次页面访问到底发生了什么"这条主线，从渲染模型、组件体系、数据与缓存、导航与更新四个层面拆解 Next.js（App Router 架构）的设计思想与内部机制。
 
+## Nextjs工程目录及各个文件作用
+
+以 `create-next-app` 创建的 App Router + TypeScript 项目为基础，加上常见的业务目录，一个工程大致长这样（不是每一项都必须有）：
+
+```text
+my-app/
+├── app/                    # 路由目录（App Router 核心）
+│   ├── layout.tsx          # 根布局（必需）
+│   ├── page.tsx            # 首页，对应 /
+│   ├── loading.tsx         # 加载态
+│   ├── error.tsx           # 错误兜底
+│   ├── not-found.tsx       # 404 页面
+│   ├── globals.css         # 全局样式
+│   ├── favicon.ico         # 网站图标
+│   ├── blog/
+│   │   ├── page.tsx        # 对应 /blog
+│   │   └── [id]/page.tsx   # 对应 /blog/:id
+│   └── api/
+│       └── posts/route.ts  # 接口，对应 /api/posts
+├── components/             # 通用组件（约定俗成）
+├── lib/                    # 工具函数、数据访问层（约定俗成）
+├── public/                 # 静态资源，按原路径访问
+├── proxy.ts                # 请求拦截（Next.js 15 及以前叫 middleware.ts）
+├── instrumentation.ts      # 服务启动时的初始化（监控、链路追踪）
+├── next.config.ts          # Next.js 配置
+├── tsconfig.json           # TypeScript 配置与路径别名
+├── package.json            # 依赖与脚本
+├── eslint.config.mjs       # ESLint 配置
+├── postcss.config.mjs      # PostCSS 配置（使用 Tailwind CSS 时）
+├── next-env.d.ts           # 自动生成的类型声明，不要手改
+├── .env.local              # 本地环境变量，不提交到 Git
+└── .next/                  # 构建产物与缓存，不提交到 Git
+```
+
+如果创建项目时选择了 `src/` 目录，`app/`、`components/`、`lib/`、`proxy.ts` 放到 `src/` 下，`public/` 和各类配置文件仍留在根目录。
+
+### 路由特殊文件
+
+`app/` 下的文件夹决定 URL 路径，但只有放了 `page.tsx` 或 `route.ts`，这个路径才能被访问。
+
+| 文件 | 作用 | 说明 |
+| --- | --- | --- |
+| `page.tsx` | 页面内容 | 当前路由独有的 UI |
+| `layout.tsx` | 共享布局 | 包裹子路由，跳转时保留状态、不重新挂载；根布局必须包含 `<html>` 和 `<body>` |
+| `template.tsx` | 模板 | 类似布局，但切换到不同子路由时会重新挂载 |
+| `loading.tsx` | 加载态 | 自动用 `<Suspense>` 包裹页面 |
+| `error.tsx` | 错误边界 | 必须是客户端组件；捕获不到同级 `layout.tsx` 的错误 |
+| `global-error.tsx` | 全局错误兜底 | 处理根布局的错误，需要自带 `<html>` 和 `<body>` |
+| `not-found.tsx` | 404 页面 | 调用 `notFound()` 时展示；根目录的还会处理未匹配的 URL |
+| `default.tsx` | 并行路由兜底 | 插槽匹配不到内容时展示 |
+| `route.ts` | 接口（Route Handler） | 不能和 `page.tsx` 放在同一级 |
+
+同一路由段内，这些文件的嵌套关系如下：
+
+```tsx
+<Layout>
+  <Template>
+    <ErrorBoundary fallback={<Error />}>
+      <Suspense fallback={<Loading />}>
+        <ErrorBoundary fallback={<NotFound />}>
+          <Page />
+        </ErrorBoundary>
+      </Suspense>
+    </ErrorBoundary>
+  </Template>
+</Layout>
+```
+
+### 文件夹命名约定
+
+| 写法 | 含义 | 示例 |
+| --- | --- | --- |
+| `blog` | 静态路由段 | `/blog` |
+| `[id]` | 动态路由段 | `/blog/1` |
+| `[...slug]` | 捕获所有子路径 | `/docs/a`、`/docs/a/b` |
+| `[[...slug]]` | 可选捕获，父路径也能匹配 | `/docs`、`/docs/a/b` |
+| `(marketing)` | 路由组，只用于归类，不出现在 URL 中 | `(marketing)/about` → `/about` |
+| `_components` | 私有目录，不参与路由 | 放当前路由专用的组件 |
+| `@modal` | 并行路由插槽，作为 props 传给父布局 | 仪表盘分区、弹窗 |
+| `(.)photo` | 拦截路由，站内跳转时在当前布局里展示目标路由 | 点击缩略图弹出大图 |
+
+### 环境变量
+
+`.env`、`.env.local`、`.env.development`、`.env.production` 会被自动加载。变量默认只在服务端可读；加了 `NEXT_PUBLIC_` 前缀的变量会在构建时写进浏览器 JS，**不能放密钥**。
+
 ## 一、前言：Next.js 到底在解决什么问题
 
 纯 React SPA 的默认工作方式是：服务器返回一个几乎空白的 HTML + 一个大 JS bundle，浏览器下载并执行 JS 后，页面才"活"起来。这带来三个天然短板：
@@ -375,9 +460,52 @@ export function LikeButton({ id }: { id: string }) {
 
 ### 4.1 服务端取数：async 组件 + fetch
 
+服务端组件可以直接写成 `async` 函数，在组件里 `await` 数据，不需要 `useEffect`，也不需要先写一个 API 路由。
+
+```mermaid
+flowchart LR
+    A["请求到达 / 构建预渲染"] --> B["执行 async 服务端组件"]
+    B --> C["await fetch 或查询数据库"]
+    C --> D["拿到数据，渲染 UI"]
+    D --> E["输出 HTML + RSC Payload"]
+    E --> F["浏览器展示页面"]
+```
+
+多个请求之间没有依赖时，应当并行发起，避免形成瀑布：
+
+```tsx
+export default async function Page() {
+  // 两个请求同时发出，总耗时取决于较慢的那个
+  const [user, posts] = await Promise.all([getUser(), getPosts()]);
+  return <Profile user={user} posts={posts} />;
+}
+```
+
 ### 4.2 四层缓存总览
 
-这四层缓存的对象不一样：前两层缓存接口数据，后两层缓存页面渲染结果。
+一次页面访问会依次经过这些缓存，任意一层命中，就不用继续往下走：
+
+```mermaid
+flowchart TD
+    Start(["用户访问页面"]) --> RC{"① Router Cache<br/>浏览器里有这段路由吗？"}
+    RC -- "命中" --> Show(["展示页面"])
+    RC -- "未命中" --> FRC{"② Full Route Cache<br/>服务端有渲染好的页面吗？"}
+    FRC -- "命中" --> Return["返回 HTML / RSC Payload"]
+    FRC -- "未命中或动态路由" --> Render["渲染服务端组件"]
+    Render --> RM{"③ Request Memoization<br/>本次渲染请求过吗？"}
+    RM -- "命中" --> Data["拿到数据"]
+    RM -- "未命中" --> DC{"④ Data Cache<br/>有可用的缓存数据吗？"}
+    DC -- "命中" --> Data
+    DC -- "未命中" --> Source[("接口 / 数据源")]
+    Source -- "按缓存策略写入 Data Cache" --> Data
+    Data --> Done["生成 HTML / RSC Payload<br/>静态路由写入 Full Route Cache"]
+    Done --> Return
+    Return -- "写入 Router Cache" --> Show
+```
+
+图中是主流程。数据或页面超过 `revalidate` 时间后，会先返回旧内容，同时在后台更新。
+
+这四层缓存的对象不一样：Request Memoization 和 Data Cache 缓存接口数据，Full Route Cache 和 Router Cache 缓存页面渲染结果。
 
 | 层级 | 缓存什么 | 存在哪里 | 能复用多久 | 何时失效 |
 | --- | --- | --- | --- | --- |
