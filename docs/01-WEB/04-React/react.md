@@ -804,3 +804,133 @@ function hoc(WrappedComponent) {
   return hoistNonReactStatics(Forwarded, WrappedComponent);
 }
 ```
+
+## useTransition
+
+输入框打字要过滤大列表时，列表计算会卡住输入。`startTransition` 把列表这次更新标成低优先级：输入框先渲染，列表稍后再算。
+
+```tsx
+const [isPending, startTransition] = useTransition();
+
+function onChange(e) {
+  setKeyword(e.target.value); // 高优先级，输入框马上更新
+  startTransition(() => {
+    setList(filter(e.target.value)); // 低优先级，可以被打断
+  });
+}
+```
+
+- 在 `startTransition` 回调里的 `setState` 入队时带 transition 标记；出了这段同步代码就失效。它只影响状态更新和渲染调度，不负责等异步数据：React 18 里把 `await` 放进去不会被等待，`await` 之后再 `setState` 也不带 transition 标记。
+- React 19 增强了 `startTransition`，可以直接传 async 函数（Async Transitions）：会等这个 Promise 结束，期间 `isPending` 一直为 true，跨 `await` 的 `setState` 算 transition，常配合 `useActionState` 处理表单提交。
+- 低优先级渲染做到一半，用户又输入，就丢掉这次结果按最新值重算，中间状态不提交。
+- `isPending` 表示还有 transition 更新在排队，可用来调淡旧列表或转圈，别清空内容。
+- 等太久会升级为高优先级，保证最终一定提交。
+
+## useDeferredValue
+
+值来自父组件或 context 等不便包进 `startTransition` 的场景，用它。它不产生 `setState`，只是让本次渲染先用旧值，等低优先级那次渲染完成再换成新值。
+
+```tsx
+function Search({ keyword }) {
+  const deferred = useDeferredValue(keyword);
+  const stale = deferred !== keyword; // 列表还是上一轮的
+
+  return (
+    <>
+      <input value={keyword} onChange={onChange} />
+      <List keyword={deferred} style={{ opacity: stale ? 0.5 : 1 }} />
+    </>
+  );
+}
+```
+
+- 内部同样走 transition 优先级，先用旧值渲染，浏览器空了再追上新值，列表不会闪 loading。
+- 不是防抖，没有固定延迟，打字快时中间几次渲染可能直接跳过，只提交最新一次。
+- 和 `useTransition` 的区别：transition 管「哪几个 `setState` 可以慢」；deferred 管「值已经到了，但渲染可以慢半拍」。
+
+## useFormState
+
+`useActionState` 在 React 18 Canary 和 19 RC 里的旧名字，从 `react-dom` 导出。用法基本一样，区别是返回值只有 `[state, formAction]`，没有 `isPending`，pending 得放到子组件里用 `useFormStatus` 取。
+
+```tsx
+import { useFormState, useFormStatus } from "react-dom";
+
+function Submit() {
+  const { pending } = useFormStatus();
+  return <button disabled={pending}>保存</button>;
+}
+
+function Form() {
+  const [state, formAction] = useFormState(saveName, { error: null });
+
+  return (
+    <form action={formAction}>
+      <input name="name" />
+      {state.error && <p>{state.error}</p>}
+      <Submit />
+    </form>
+  );
+}
+```
+
+- action 同样收到 `(prevState, formData)`，返回值成为新 state，提交期间走 transition。
+- `useFormStatus` 必须在 `<form>` 的子组件里调用，它读的是最近一层表单的提交状态。
+- React 19 正式版改名为 `useActionState`，来源换成 `react`，并把 `isPending` 直接放到返回值里；迁移时改名字和导入即可。
+
+## useActionState
+
+React 19 的表单状态 Hook（原 `useFormState`），用来接表单提交 action：把 `formData` 交给函数处理，返回值变成状态，提交期间自动给你 pending。
+
+```tsx
+import { useActionState } from "react";
+
+async function saveName(prevState, formData) {
+  const name = formData.get("name");
+  if (!name) return { error: "Name is required" };
+  await api.save(name);
+  return { error: null }; // 返回值会成为下一次渲染的 state
+}
+
+function Form() {
+  const [state, formAction, isPending] = useActionState(saveName, {
+    error: null,
+  });
+
+  return (
+    <form action={formAction}>
+      <input name="name" />
+      {state.error && <p>{state.error}</p>}
+      <button disabled={isPending}>保存</button>
+    </form>
+  );
+}
+```
+
+- 签名：`const [state, formAction, isPending] = useActionState(action, initialState)`。
+- `formAction` 交给 `<form action>` 或 `<button formAction>`，提交时 React 自动用 `new FormData(form)` 调 action，第一个参数是上一次返回的 state。
+- 提交在 transition 里执行，期间 `isPending` 为 true，渲染可以被打断，输入框不会被卡住。
+- action 必须是函数，返回值就是新的 state；首次渲染用 `initialState`。
+- React 19 起从 `react` 导出；React 18 里叫 `useFormState`，来自 `react-dom`。
+
+### 配合 startTransition 手动触发
+
+`<form action={formAction}>` 时 React 会自动包一层 transition。想自己凑 `FormData`、或者按钮不在表单里，就手动调 `formAction`，外面套 `startTransition`：
+
+```tsx
+const [state, formAction, isPending] = useActionState(saveName, {
+  error: null,
+});
+
+function onSave() {
+  const formData = new FormData();
+  formData.set("name", draft);
+
+  startTransition(() => {
+    formAction(formData); // 手动触发，套了 transition 才有 isPending
+  });
+}
+```
+
+- `formAction` 本质就是个普通 async 函数，需要 transition 上下文：套了 `startTransition`，`isPending` 才会变 true，渲染也能被打断；直接调则不会进 transition，状态照样更新，只是没有 pending。
+- 也可以传真实表单：`startTransition(() => formAction(new FormData(formRef.current)))`。
+- 同时还有别的 `setState` 想跟着一起慢，放进同一个 `startTransition` 即可。
